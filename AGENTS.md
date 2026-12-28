@@ -4,7 +4,7 @@ Read this file first, then the document in `docs/` for the area you are changing
 
 ## The project in short
 
-"Split." is a personal expense-splitting web app for a group of friends. No login. It will be a PWA hosted on GitHub Pages with a shared Firebase database (Cloud Firestore). The front end and the database are complete and connected (project `split-909eb`). If `src/data/config.ts` is emptied, the app saves to `localStorage` instead, which is handy for trying things out. The next piece of work is in [docs/roadmap.md](docs/roadmap.md).
+"Split." is a personal expense-splitting web app for a group of friends. No login. It is hosted on GitHub Pages (<https://minhanhs.github.io/split-app/>) and will become a PWA, with a shared Firebase database (Cloud Firestore). The front end and the database are complete and connected (project `split-909eb`). If `src/data/config.ts` is emptied, the app saves to `localStorage` instead, which is handy for trying things out. The next piece of work is in [docs/roadmap.md](docs/roadmap.md).
 
 ## Working with the owner
 
@@ -101,6 +101,11 @@ Setup steps for the owner: [docs/firebase-setup.md](docs/firebase-setup.md). Sup
 - **Tests** use a stand-in for the database. `firebase.ts` and the rules are not covered by automated tests; they were checked by hand on the real project (see docs/roadmap.md). The Firebase emulator could do that, but needs Java (JDK 25), which the owner's computer does not have.
 - **The development server uses the real database.** Delete test groups afterwards, and never touch groups you did not create.
 - After changing `firestore.rules`, the owner must publish them again in the console.
+
+## Publishing
+
+- Every push to `main` on GitHub runs `.github/workflows/publish.yml`: tests, build, then the live site. If a test fails, the live site stays as it was.
+- The repository is public. Commits use GitHub's private "noreply" address, set in this folder's git settings. Check it before committing on another computer.
 
 ## Behaviour worth knowing
 

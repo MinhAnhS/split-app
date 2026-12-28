@@ -15,7 +15,7 @@
 /* ---------- Home ---------- */
 .home {
   gap: 68px;
-  padding-top: var(--top);
+  padding-top: max(32px, var(--top)); /* 32px in a browser; full screen already has more */
 }
 
 .home__title {

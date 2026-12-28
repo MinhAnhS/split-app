@@ -35,13 +35,22 @@
 
   --edge: 16px; /* space between content and screen edge */
   --control: 40px; /* height of every button and field */
-  --top: max(68px, calc(env(safe-area-inset-top) + 12px));
+  /* The part of the phone's status bar that lies over the app. 0 in a browser, where the bar is outside the page. */
+  --status-bar: env(safe-area-inset-top, 0px);
+  --top: calc(var(--status-bar) + 16px); /* space above the first thing on every page */
   --column: 100%; /* content width; narrowed for tablets in layout.css */
 
   /* Movement: quick start with a soft landing, and the reverse for things that leave. */
   --ease-slide: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-away: cubic-bezier(0.4, 0, 0.9, 0.6);
   --slide: 420ms var(--ease-slide);
+}
+
+/* Opened from the home screen, without the browser's bar. Never behind the clock, on phones where the status bar lies over the app. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  :root {
+    --top: max(40px, calc(var(--status-bar) + 12px));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

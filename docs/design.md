@@ -61,6 +61,8 @@ SVG files exported from Figma, in `src/assets/icons/`. The number in the name is
 
 Figma frames are 390px wide. Screen edge 16px; buttons and fields 40px high; corners 12px (fields and cards), 32px (header), 40px (dialogs and sheet), 100px (pills).
 
+**Top of every page**: Figma has a fixed 68px. The app uses 16px in a browser and 40px full screen, when opened from the home screen (`--top` in `tokens.css`; owner's decision). On phones where the status bar lies over the app, the space grows to the status bar plus 12px, so nothing sits behind the clock. The home page has 32px above the "Split." title in a browser, and the same space as other pages in full screen (owner's decision).
+
 **Tablet, from 600px wide**: there are no tablet frames. The same components sit in a centred 560px column, and the split sheet is 560px wide.
 
 **Under 360px wide**: tighter gaps and slightly smaller option names in the split sheet.
@@ -76,6 +78,7 @@ Speeds and curves are the `--slide` and `--ease-…` variables in `tokens.css`.
 
 ## Where the app differs from Figma on purpose
 
+- The space at the top of each page adapts instead of being 68px everywhere (see Sizes). (Owner's decision.)
 - Amounts have a space before the symbol everywhere ("39,90 €"). Figma has both ways.
 - With several currencies, the total on the group page grows to one line per currency.
 - Long names are cut with "…". Amounts are never cut.

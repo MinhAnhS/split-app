@@ -6,7 +6,7 @@ There is no login. It is made for phones first, and also works on tablets.
 
 ## Where it stands
 
-All screens work, and groups are saved in a shared online database, so every device that opens the app sees the same groups. The app is **not published yet**: for now it only opens on the computer it runs on. See [docs/roadmap.md](docs/roadmap.md).
+All screens work, and groups are saved in a shared online database, so every device that opens the app sees the same groups. The app is live at <https://minhanhs.github.io/split-app/>. See [docs/roadmap.md](docs/roadmap.md).
 
 ## Opening it on your computer
 
