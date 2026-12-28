@@ -33,10 +33,11 @@ Known gap: if a friend deletes the expense or group you are editing, the app goe
 
 ### 3. Publish on GitHub Pages
 
-- The owner creates the repository. Build and publish automatically with GitHub Actions.
+- Done: the public repository `MinhAnhS/split-app` exists, GitHub Pages is on (source: GitHub Actions), and `.github/workflows/publish.yml` tests, builds and publishes after every push to `main`.
+- **To do: push the code.** The network of the computer it was built on does not allow uploads to GitHub, so nothing is in the repository yet. Push `main` from a computer that is allowed to. Do not work around the block.
+- Then check the app at <https://minhanhs.github.io/split-app/>, and update this page and the README.
 - `base: './'` in `vite.config.ts` already makes any Pages address work.
-- The repository will probably be public, so check that it holds no personal details or secret keys. That includes the email address attached to commits.
-
+- The repository is public: no personal details or secret keys. Commits use GitHub's private "noreply" address (set in this folder's git settings).
 
 ### 4. Try it with two phones
 
