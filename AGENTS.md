@@ -1,0 +1,112 @@
+# Handover for coding agents
+
+Read this file first, then the document in `docs/` for the area you are changing.
+
+## The project in short
+
+"Split." is a personal expense-splitting web app for a group of friends. No login. It will be a PWA hosted on GitHub Pages with a shared Firebase database (Cloud Firestore). The front end and the database are complete and connected (project `split-909eb`). If `src/data/config.ts` is emptied, the app saves to `localStorage` instead, which is handy for trying things out. The next piece of work is in [docs/roadmap.md](docs/roadmap.md).
+
+## Working with the owner
+
+- The owner is a **UX designer, not a developer**. Explain in plain words what changes for the people using the app. Avoid jargon, and say what you did not check.
+- Discuss a plan before large changes. Ask only about product or design choices, and make technical choices yourself.
+- Figma is the source for anything visual. Never invent a colour, size or icon when Figma has one.
+
+## Rules
+
+1. **Never mention any other expense-splitting product by name**: not in code, docs, file names, commits or pull requests. Describe the behaviour instead, for example "debt simplification".
+2. Do not add or suggest what [docs/decisions.md](docs/decisions.md) lists as left out.
+3. Do not put personal details (names, email addresses) or secret keys in the repository.
+4. Money is always a whole number of minor units (cents). Never use decimals for money.
+5. Any change to `src/lib`, `src/data` or `firebase/firestore.rules` needs a test or a check on the real project. The debt calculation is the most important part of the app.
+6. Phone first (390px wide), then tablet. Do not design a desktop layout until asked.
+7. Update the docs in the same change as the code.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm install` | Install packages |
+| `npm run dev` | Start the app at http://localhost:5173 |
+| `npm test` | Run all tests: calculations, and saving with two simulated phones |
+| `npm run typecheck` | Check types |
+| `npm run build` | Type check and build into `dist/` |
+
+Before you call something done: run the tests and the build, then try the change in a browser at 390×844 and 768×1024.
+
+## Technology
+
+React 19, TypeScript (strict), Vite, Vitest, `firebase` (Firestore only, loaded in the background) and plain CSS. No UI library, state library or router package: the app is small enough without them. `@fontsource/inter` is **pinned to 4.5.15** because it contains Inter 3.19, the release Figma uses. Do not upgrade it (see [docs/design.md](docs/design.md)).
+
+## Where things are
+
+```
+src/
+  main.tsx            Start: fonts, styles, iPhone zoom setting
+  App.tsx             List of routes; sends dead links one level up
+  navigation.ts       Hash router, back behaviour, unsaved-changes guard
+  lib/                Pure calculations, no React. Tests sit next to each file
+    types.ts          Person, Group, Expense, Split
+    money.ts          Currencies, formatting, reading typed amounts
+    split.ts          Dividing one expense into shares
+    balances.ts       Totals, balances and debt simplification
+    dates.ts, id.ts   Small helpers
+  data/
+    config.ts         Firebase apiKey and projectId. Empty = save in this browser
+    store.ts          The Store interface, failure reasons and their messages
+    records.ts        Rules for every change: versions, people in use, correct shares
+    sharedStore.ts    Shared version: copy on the device, own changes, connection status
+    firebase.ts       The connection sharedStore uses, and how groups are stored
+    localStore.ts     Version that saves in this browser
+    index.ts          Chooses the store; useData(), useStatus() and useGroup()
+  components/         Header, Dialog, Icon, Tree (the "owes" lines)
+  screens/            One file per screen. GroupForm serves both create and settings
+  styles/
+    tokens.css        Colour swatches, radii, shadows, sizes
+    base.css          Reset and text defaults
+    components.css    Shared pieces
+    screens.css       Per screen
+    layout.css        Tablet and very small phones
+  assets/icons/       SVG files exported from Figma, unedited
+firebase/
+  firestore.rules     Access rules. The owner pastes them into the Firebase console
+```
+
+## Data
+
+The exact shapes are in `src/lib/types.ts`.
+
+- A **group** has a name and a list of people. People exist only inside their group.
+- An **expense** stores both `split` (what the user chose, so the form can reopen as it was) and `shares` (the final amount per person). `shares` always adds up to `amount`. Balances use `shares` only.
+- Shares are recalculated only when the amount, currency or split changes. Editing a title never moves a cent.
+- `date` is the local date and time as typed (`YYYY-MM-DDTHH:mm`), without a time zone. `createdAt` and `updatedAt` are ISO timestamps.
+- Saving or deleting an expense also moves the group's `updatedAt`, which orders the home screen.
+
+- `version` goes up with every change and is used to notice conflicts. 0 means new. An expense does not change its group's version.
+
+`localStorage` keys: `split-app/v1` holds all groups and expenses of the browser-only version. `split-app/shared/v2` is the device's copy of the shared data. `split-app/payer/<groupId>` holds who paid last on this device, used as the starting choice for a new expense.
+
+## The shared database
+
+Setup steps for the owner: [docs/firebase-setup.md](docs/firebase-setup.md). Supabase was built first and then replaced, because its free projects pause after a week without use.
+
+- **Storage**: one Firestore document per group, `groups/<id>`, with fields `name`, `people`, `version`, `revision`, `createdAt`, `updatedAt` and `expenses`. `expenses` maps each expense id to the expense as JSON text. Opening the app then costs one read per group, and Firestore does not index every number.
+- **Limit**: a document holds 1 MiB, roughly 1,000 expenses or more in one group. If that is ever reached, start a second document per group.
+- **Changes** run in a Firestore transaction, using the functions in `records.ts`. If someone else saved in between, Firestore runs the function again on the newest data. The browser-only store uses the same functions.
+- **Two counters**: `version` belongs to one group or expense and is used to notice conflicts. `revision` counts every save of the document and tells the store which answer is newer. Do not check it in the access rules: that was tried, and two people saving at the same moment were then refused instead of retried.
+- **Conflicts**: if `version` is outdated, saving fails with `conflict`, the store shows the newer version, and the screen asks "Keep your changes?".
+- **Access rules** cannot check that shares add up, because they cannot loop. So `isExpenseOf` checks each expense before saving **and** after loading; wrong ones are left out. The rules check the shape of a group and allow one changed expense per save.
+- **Live updates** come from one listener on all groups. Data marked `fromCache` is ignored: it means there is no connection.
+- **Offline**: the last data stays readable from our own copy in `localStorage`. Changes are refused, not queued, on purpose. Firestore's own offline storage is not used.
+- **Tests** use a stand-in for the database. `firebase.ts` and the rules are not covered by automated tests; they were checked by hand on the real project (see docs/roadmap.md). The Firebase emulator could do that, but needs Java (JDK 25), which the owner's computer does not have.
+- **The development server uses the real database.** Delete test groups afterwards, and never touch groups you did not create.
+- After changing `firestore.rules`, the owner must publish them again in the console.
+
+## Behaviour worth knowing
+
+- **Routes** live after the `#`, because GitHub Pages cannot serve other addresses. The full list is in `App.tsx`.
+- **Going back**: use `goBack(parent)`, not `navigate`. It uses the browser history when there is one, and otherwise opens the parent screen.
+- **Unsaved changes**: `useLeaveGuard` catches the phone's back button and the screen asks "Save changes?". The back arrow does the same. Guards stack: the one added last goes first, so an open split sheet handles the back button before the screen under it.
+- **Dialogs and the split sheet** use the native `<dialog>` element through `components/Dialog.tsx`. To animate closing, set `closing`, style `.is-closing`, and remove the component in `onClosed`; removing it directly skips the animation.
+- **Pickers**: currency, payer and date are native controls laid invisibly over the styled boxes, so every phone shows its own picker.
+- **iPhone zoom**: Safari zooms into fields with text under 16px. The design uses 14px, so `main.tsx` turns this off on iPhone and iPad only.

@@ -1,0 +1,426 @@
+/* ---------- Header ---------- */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--top) var(--edge) 16px;
+  border-radius: 0 0 var(--radius-header) var(--radius-header);
+  background: var(--white);
+  box-shadow: var(--shadow-header);
+}
+
+.header__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: var(--column);
+  margin: 0 auto;
+}
+
+.header__row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.header__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.header__title {
+  font-weight: 600;
+}
+
+.header__details {
+  display: flex;
+  color: var(--tone-50);
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 700;
+}
+
+.header__details > * + * {
+  margin-left: 10px;
+  padding-left: 10px;
+  border-left: 1px solid var(--tone-30);
+}
+
+.header__details > :not(:first-child) {
+  flex: none;
+}
+
+.header__actions {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+}
+
+/* ---------- Buttons ---------- */
+.round-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  border: 1px solid var(--tone-30);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+}
+
+.round-button--danger {
+  border-color: var(--red-20);
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control);
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pill--outline {
+  padding: 0 15px;
+  border-color: var(--tone-30);
+  background: var(--white);
+}
+
+/* Filled buttons have no outline in Figma, so they are 1px narrower on each side. */
+.pill--primary,
+.pill--off,
+.pill--danger {
+  border: 0;
+  color: var(--white);
+}
+
+.pill--primary {
+  background: var(--mint-40);
+}
+
+.pill--off {
+  background: var(--grey-5);
+  color: var(--grey-30);
+}
+
+.pill--danger {
+  background: var(--red-40);
+}
+
+/* A few options in one pill. The filled part slides to the chosen one. */
+.switch {
+  position: relative;
+  display: flex;
+  padding: 7px;
+  border: 1px solid var(--tone-30);
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.switch__thumb {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  width: calc((100% - 14px) / 3); /* three options */
+  height: var(--control);
+  border-radius: var(--radius-pill);
+  background: var(--mint-40);
+  transition: translate var(--slide);
+}
+
+.switch__option {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--control);
+  border-radius: var(--radius-pill);
+  text-align: center;
+  transition: color var(--slide);
+}
+
+.switch__option[aria-pressed='true'] {
+  color: var(--white);
+}
+
+/* The line between two options, only where neither of them is chosen. */
+.switch__option + .switch__option::before {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: -0.5px;
+  width: 1px;
+  background: var(--tone-30);
+  content: '';
+  transition: opacity var(--slide);
+}
+
+.switch__option[aria-pressed='true']::before,
+.switch__option[aria-pressed='true'] + .switch__option::before {
+  opacity: 0;
+}
+
+.icon-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  margin: -10px;
+}
+
+.icon--right {
+  rotate: 180deg;
+}
+
+.icon--down {
+  rotate: -90deg;
+}
+
+/* ---------- Fields ---------- */
+.field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.field__label {
+  color: var(--tone-60);
+  font-size: 12px;
+  line-height: 15px;
+}
+
+.field__row {
+  display: flex;
+  gap: 8px;
+}
+
+.field__error {
+  color: var(--red-40);
+  font-size: 12px;
+  line-height: 15px;
+}
+
+.box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: var(--control);
+  padding: 0 11px;
+  border: 1px solid var(--tone-30);
+  border-radius: var(--radius-field);
+  text-align: left;
+}
+
+.box:focus-within {
+  border-color: var(--mint-40);
+}
+
+.box--error {
+  border-color: var(--red-40);
+}
+
+.box--hug {
+  flex: none;
+  width: auto;
+}
+
+.box > input:not(.box__native),
+.box__value {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+}
+
+.box > input:not(.box__native) {
+  height: 100%;
+}
+
+/* The phone's own picker sits invisibly on top, so the field can look exactly like Figma. */
+.box__native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+}
+
+/* ---------- Tree of people under an amount ---------- */
+.tree {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tree__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tree__text {
+  display: flex;
+  min-width: 0;
+  white-space: pre;
+}
+
+.tree__text > * {
+  flex: none;
+}
+
+.tree__text > .truncate {
+  flex: 0 1 auto;
+  white-space: pre;
+}
+
+/* ---------- Dialogs ---------- */
+dialog {
+  border: 0;
+  background: var(--white);
+  color: inherit;
+}
+
+dialog::backdrop {
+  background: var(--overlay);
+}
+
+.dialog {
+  width: min(342px, calc(100vw - 48px));
+  margin: auto;
+  padding: 40px 24px 24px;
+  border-radius: var(--radius-modal);
+  text-align: center;
+}
+
+.dialog__title {
+  font-size: 24px;
+  line-height: 29px;
+  font-weight: 700;
+}
+
+.dialog__text {
+  margin: 24px 0;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.dialog__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 100%;
+  height: calc(100dvh - 68px);
+  max-height: none;
+  margin: auto 0 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-modal) var(--radius-modal) 0 0;
+}
+
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet.is-closing {
+  pointer-events: none;
+}
+
+.message {
+  padding: 40px var(--edge);
+  color: var(--tone-50);
+  text-align: center;
+}
+
+/* Small note at the bottom while there is no connection. */
+.connection {
+  position: fixed;
+  z-index: 1;
+  right: var(--edge);
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: var(--edge);
+  width: fit-content;
+  margin: 0 auto;
+  padding: 12px 16px;
+  border-radius: var(--radius-field);
+  background: var(--grey-90);
+  color: var(--white);
+  font-size: 12px;
+  line-height: 15px;
+  text-align: center;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] {
+    animation: slide-up 420ms var(--ease-slide);
+  }
+
+  .sheet[open]::backdrop {
+    animation: fade-in 300ms ease-out;
+  }
+
+  .sheet.is-closing {
+    animation: slide-down 300ms var(--ease-away) forwards;
+  }
+
+  .sheet.is-closing::backdrop {
+    animation: fade-out 300ms ease-in forwards;
+  }
+
+  .dialog[open] {
+    animation: appear 140ms ease-out;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes slide-down {
+  to {
+    translate: 0 100%;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes appear {
+  from {
+    scale: 0.97;
+    opacity: 0;
+  }
+}

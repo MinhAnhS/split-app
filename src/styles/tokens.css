@@ -1,0 +1,51 @@
+/*
+ * Colour swatches and measurements taken from Figma. Change a colour here and it changes everywhere.
+ * Names match the Figma swatches. The four marked "ours" have no name in Figma.
+ */
+:root {
+  --tone-5: #f7f9fd;
+  --tone-30: #dfe6ef;
+  --tone-40: #c7cdd6;
+  --tone-50: #949aa3;
+  --tone-60: #70767f;
+
+  --mint-5: #f2fbf9;
+  --mint-40: #6dd4bf;
+  --mint-60: #2fa08a; /* ours: "gets back" amounts */
+
+  --red-20: #fdc8c5;
+  --red-40: #f26c69;
+  --red-60: #c91514; /* ours: "owes" amounts */
+
+  --grey-5: #f9f9f9;
+  --grey-30: #dcdcdc;
+  --grey-90: #333333;
+
+  --white: #ffffff;
+  --black: #000000; /* ours: the "Split." title */
+  --overlay: rgb(0 0 0 / 30%); /* ours: behind dialogs and the split sheet */
+
+  --radius-field: 12px;
+  --radius-header: 32px;
+  --radius-modal: 40px;
+  --radius-pill: 100px;
+
+  --shadow-header: 0 8px 32px rgb(0 0 0 / 10%);
+  --shadow-card: 8px 8px 30px rgb(0 0 0 / 11%);
+
+  --edge: 16px; /* space between content and screen edge */
+  --control: 40px; /* height of every button and field */
+  --top: max(68px, calc(env(safe-area-inset-top) + 12px));
+  --column: 100%; /* content width; narrowed for tablets in layout.css */
+
+  /* Movement: quick start with a soft landing, and the reverse for things that leave. */
+  --ease-slide: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-away: cubic-bezier(0.4, 0, 0.9, 0.6);
+  --slide: 420ms var(--ease-slide);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --slide: 0s;
+  }
+}

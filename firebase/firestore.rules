@@ -1,0 +1,38 @@
+rules_version = '2';
+
+// Rules for Split. Paste all of this into Firebase: Firestore > Rules, then press Publish.
+//
+// There is no login, so everyone with the app can read, change and delete every group.
+// The rules only keep the data in the right shape and stop one save from touching more than it should.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /groups/{id} {
+      function next() {
+        return request.resource.data;
+      }
+
+      function isGroup() {
+        return id.matches('^[A-Za-z0-9_-]{1,40}$')
+          && next().keys().hasOnly(['name', 'people', 'expenses', 'version', 'revision', 'createdAt', 'updatedAt'])
+          && next().name is string && next().name.size() >= 1 && next().name.size() <= 100
+          && next().people is list && next().people.size() >= 1 && next().people.size() <= 100
+          && next().expenses is map
+          && next().version is int
+          && next().revision is int
+          && next().createdAt is timestamp
+          && next().updatedAt == request.time;
+      }
+
+      allow read, delete: if true;
+
+      allow create: if isGroup() && next().version == 1 && next().revision == 1 && next().expenses.size() == 0;
+
+      // One save changes one expense at most, so a mistake cannot empty a group.
+      // Do not check the revision here: two saves at the same moment would then be refused instead
+      // of tried again. The app saves in transactions, which already prevent overwriting.
+      allow update: if isGroup()
+        && next().createdAt == resource.data.createdAt
+        && next().expenses.diff(resource.data.expenses).affectedKeys().size() <= 1;
+    }
+  }
+}

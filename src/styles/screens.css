@@ -1,0 +1,493 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-height: 100dvh;
+}
+
+.content {
+  width: 100%;
+  max-width: calc(var(--column) + 2 * var(--edge));
+  margin: 0 auto;
+  padding: 0 var(--edge) max(40px, env(safe-area-inset-bottom));
+}
+
+/* ---------- Home ---------- */
+.home {
+  gap: 68px;
+  padding-top: var(--top);
+}
+
+.home__title {
+  padding-bottom: 0;
+  color: var(--black);
+  font-size: 32px;
+  line-height: 39px;
+  font-weight: 700;
+}
+
+.home__list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.group-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 24px 16px;
+  border-radius: var(--radius-field);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+}
+
+.group-card__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.group-card__name {
+  font-size: 16px;
+  line-height: 19px;
+  font-weight: 700;
+}
+
+.group-card__date {
+  color: var(--tone-50);
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 700;
+}
+
+.new-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 24px 16px;
+  border: 1px solid var(--tone-30);
+  border-radius: var(--radius-field);
+  color: var(--tone-50);
+  font-size: 16px;
+  line-height: 19px;
+}
+
+/* ---------- Group page ---------- */
+.group-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.group-total {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap; /* long amounts move below the label instead of being cut off */
+  align-items: flex-start;
+  gap: 4px 8px;
+  min-width: 0;
+  min-height: var(--control);
+  padding: 11.5px 12px;
+  border: 1px solid var(--tone-30);
+  border-radius: 20px;
+  font-size: 12px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.group-total__label {
+  color: var(--tone-60);
+}
+
+.group-total__amounts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.expense-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.expense-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border-radius: var(--radius-field);
+  background: var(--tone-5);
+  text-align: left;
+}
+
+.expense-card__date {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 35px;
+  color: var(--tone-60);
+  font-size: 10px;
+  line-height: 12px;
+}
+
+.expense-card__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 4px;
+  min-width: 0;
+  /* The divider is a zero-width line in Figma, so its thickness is pulled back out. */
+  margin-left: -0.75px;
+  padding-left: 11.25px;
+  border-left: 1.5px solid var(--tone-30);
+}
+
+.expense-card__title {
+  font-weight: 600;
+}
+
+.expense-card__payer {
+  color: var(--tone-60);
+  font-size: 12px;
+  line-height: 15px;
+}
+
+.expense-card__amount {
+  flex: none;
+  font-size: 18px;
+  line-height: 22px;
+  font-weight: 700;
+}
+
+/* ---------- Expense form ---------- */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form__pair {
+  display: flex;
+  gap: 16px;
+}
+
+.breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 20px;
+  border-radius: var(--radius-field);
+  background: var(--tone-5);
+}
+
+.breakdown__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--tone-60);
+  font-size: 16px;
+  line-height: 19px;
+}
+
+/* ---------- Split options ---------- */
+.split__top {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 24px 0;
+}
+
+/*
+ * Nothing changed: back button and title. Changed: title, Discard and Save.
+ * Both sets of buttons are always there; the unused one waits outside the window's edge.
+ */
+.split__head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--control);
+}
+
+.split__back {
+  position: absolute;
+  left: 0;
+}
+
+.split__title {
+  font-weight: 600;
+  translate: 56px;
+}
+
+.split__actions {
+  display: flex;
+  gap: 12px;
+  opacity: 0;
+  translate: calc(100% + 24px);
+}
+
+.split__back,
+.split__title,
+.split__actions {
+  transition:
+    translate var(--slide),
+    opacity var(--slide);
+}
+
+.split__head--changed .split__back {
+  opacity: 0;
+  translate: -64px;
+}
+
+.split__head--changed .split__title,
+.split__head--changed .split__actions {
+  opacity: 1;
+  translate: 0;
+}
+
+.split__summary {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.split__sum {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 16px;
+  line-height: 19px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.split__left {
+  color: var(--tone-50);
+  font-size: 12px;
+  line-height: 15px;
+}
+
+.split__left--done {
+  color: var(--mint-40);
+}
+
+.split__left--over {
+  color: var(--red-40);
+}
+
+.split__all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: stretch;
+  margin-left: -0.5px;
+  padding-left: 19.5px;
+  border-left: 1px solid var(--tone-30);
+}
+
+.split__line {
+  height: 0;
+  margin: 0;
+  border: 0;
+  outline: 0.5px solid var(--tone-30);
+}
+
+.split__people {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 24px max(24px, env(safe-area-inset-bottom));
+}
+
+.split-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: var(--control);
+  padding: 0 12px;
+  border-radius: var(--radius-field);
+  background: var(--tone-5);
+  text-align: left;
+}
+
+.split-row--on {
+  border: 1px solid var(--mint-40);
+  background: var(--mint-5);
+}
+
+.split-row__value {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.split-row__value input {
+  width: 60px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--tone-30);
+  text-align: right;
+}
+
+.split-row__value input:focus {
+  border-color: var(--mint-40);
+}
+
+.split-row:not(.split-row--on) .split-row__value,
+.split-row__value input::placeholder {
+  color: var(--tone-40);
+}
+
+.tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--tone-30);
+  border-radius: 50%;
+}
+
+.tick--on {
+  border: 0;
+  background: var(--mint-40);
+}
+
+/* ---------- Group form ---------- */
+.group-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.group-form__name {
+  flex: none;
+}
+
+.people__head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  line-height: 15px;
+}
+
+.people__head > :first-child {
+  color: var(--tone-60);
+}
+
+.people__list {
+  margin: 12px calc(-1 * var(--edge)) 0;
+}
+
+.person-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: var(--control);
+  padding: 0 var(--edge);
+  border-bottom: 1px solid var(--tone-30);
+}
+
+.person-row input {
+  flex: 1;
+  height: 100%;
+}
+
+.person-row:focus-within {
+  border-color: var(--mint-40);
+}
+
+.person-row--add {
+  color: var(--tone-50);
+}
+
+.person-row--add input {
+  color: var(--grey-90);
+}
+
+.people__error {
+  margin-top: 12px;
+}
+
+.group-form__note {
+  color: var(--tone-50);
+  font-size: 12px;
+  line-height: 15px;
+}
+
+.group-form__delete {
+  width: 140px;
+  margin: auto auto calc(68px - 40px);
+}
+
+/* ---------- Balances ---------- */
+.balances {
+  padding-inline: 0;
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
+}
+
+.balance {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px var(--edge);
+}
+
+.balance + .balance {
+  border-top: 1px solid var(--tone-30);
+}
+
+.balance__title {
+  font-size: 16px;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+}
+
+.balance__spent {
+  color: var(--tone-50);
+}
+
+.balance__currency {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px;
+}
+
+.positive {
+  color: var(--mint-60);
+}
+
+.negative {
+  color: var(--red-60);
+}
+
+.breakdown__error {
+  text-align: left;
+}

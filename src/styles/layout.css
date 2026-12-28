@@ -1,0 +1,28 @@
+/*
+ * Phones come first: everything above is designed for a 390px wide screen.
+ * Tablets keep the same components in a comfortable centred column.
+ * A desktop layout is planned but not designed yet.
+ */
+@media (min-width: 600px) {
+  :root {
+    --column: 560px;
+    --edge: 24px;
+  }
+
+  .sheet {
+    width: 560px;
+    height: min(776px, calc(100dvh - 68px));
+    margin: auto auto 0;
+  }
+}
+
+/* Very small phones: give the split sheet's labels a little more room. */
+@media (max-width: 359px) {
+  .switch {
+    font-size: 11px;
+  }
+
+  .split__summary {
+    gap: 12px;
+  }
+}
