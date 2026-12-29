@@ -8,6 +8,8 @@ There is no login. It is made for phones first, and also works on tablets.
 
 All screens work, and groups are saved in a shared online database, so every device that opens the app sees the same groups. The app is live at <https://minhanhs.github.io/split-app/>. See [docs/roadmap.md](docs/roadmap.md).
 
+The first page shows the version. Tap it to read what changed in each one.
+
 ## Opening it on your computer
 
 You need [Node.js](https://nodejs.org) installed. In a terminal, in this folder, run this once:
@@ -32,5 +34,11 @@ Open the address it shows, normally <http://localhost:5173>. Press `Ctrl + C` in
 | [docs/design.md](docs/design.md) | Colours, type, icons, the Figma frames, and where the app differs from them |
 | [docs/calculations.md](docs/calculations.md) | How splitting and "who owes whom" work, with an example |
 | [docs/firebase-setup.md](docs/firebase-setup.md) | How the shared database was set up, and its limits |
+| [docs/github-setup.md](docs/github-setup.md) | How updates go live, and how to set up GitHub on a new computer |
 | [docs/roadmap.md](docs/roadmap.md) | What is done and what comes next |
 | [AGENTS.md](AGENTS.md) | Technical handover. Give this to any coding agent that continues the work |
+
+## Credits
+
+- **Icons**: [Font Awesome Free](https://fontawesome.com) by Fonticons, Inc., under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) licence. They were resized and recoloured. The two connecting lines (`link-…`) are not from Font Awesome.
+- **Font**: [Inter](https://rsms.me/inter/) by The Inter Project Authors, under the SIL Open Font License 1.1.

@@ -24,6 +24,9 @@ export function formatDay(iso: string): string {
   return `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
 
+/** "2026-12-26" -> "26/12/2026", the same day in every time zone. */
+export const formatDate = (date: string) => date.split('-').reverse().join('/');
+
 /** "26/12/2026 15:30" */
 export function formatDayTime(iso: string): string {
   const d = new Date(iso);

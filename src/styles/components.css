@@ -7,6 +7,7 @@
   border-radius: 0 0 var(--radius-header) var(--radius-header);
   background: var(--white);
   box-shadow: var(--shadow-header);
+  overflow: clip; /* buttons wait outside the right edge */
 }
 
 .header__inner {
@@ -18,6 +19,7 @@
 }
 
 .header__row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -37,7 +39,7 @@
 
 .header__details {
   display: flex;
-  color: var(--tone-50);
+  color: var(--text-soft);
   font-size: 10px;
   line-height: 12px;
   font-weight: 700;
@@ -46,7 +48,7 @@
 .header__details > * + * {
   margin-left: 10px;
   padding-left: 10px;
-  border-left: 1px solid var(--tone-30);
+  border-left: 1px solid var(--line);
 }
 
 .header__details > :not(:first-child) {
@@ -59,6 +61,58 @@
   margin-left: auto;
 }
 
+/* Nothing changed: title and actions. Changed: Discard and Save. Both are always there; one of them is out of sight. */
+.header__changes {
+  position: absolute;
+  right: 0;
+  opacity: 0;
+  translate: calc(100% + var(--edge));
+}
+
+.header__text,
+.header__actions,
+.header__changes,
+.save-actions,
+.save-actions__save {
+  transition:
+    translate var(--slide),
+    opacity var(--slide);
+}
+
+.header__row--changed .header__text {
+  opacity: 0;
+  translate: -16px;
+}
+
+.header__row--changed .header__actions {
+  opacity: 0;
+  translate: calc(100% + var(--edge));
+}
+
+.header__row--changed .header__changes {
+  opacity: 1;
+  translate: 0;
+}
+
+.save-actions {
+  --save-width: 61px;
+  display: flex;
+  gap: 12px;
+}
+
+.save-actions__save {
+  min-width: var(--save-width);
+}
+
+/* Save leaves to the right and Discard takes its place. */
+.save-actions--no-save {
+  translate: calc(var(--save-width) + 12px);
+}
+
+.save-actions--no-save .save-actions__save {
+  opacity: 0;
+}
+
 /* ---------- Buttons ---------- */
 .round-button {
   display: grid;
@@ -66,13 +120,13 @@
   place-items: center;
   width: var(--control);
   height: var(--control);
-  border: 1px solid var(--tone-30);
+  border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   background: var(--white);
 }
 
 .round-button--danger {
-  border-color: var(--red-20);
+  border-color: var(--danger-line);
 }
 
 .pill {
@@ -91,7 +145,7 @@
 
 .pill--outline {
   padding: 0 15px;
-  border-color: var(--tone-30);
+  border-color: var(--line);
   background: var(--white);
 }
 
@@ -104,16 +158,16 @@
 }
 
 .pill--primary {
-  background: var(--mint-40);
+  background: var(--accent);
 }
 
 .pill--off {
-  background: var(--grey-5);
-  color: var(--grey-30);
+  background: var(--off);
+  color: var(--off-text);
 }
 
 .pill--danger {
-  background: var(--red-40);
+  background: var(--danger);
 }
 
 /* A few options in one pill. The filled part slides to the chosen one. */
@@ -121,7 +175,7 @@
   position: relative;
   display: flex;
   padding: 7px;
-  border: 1px solid var(--tone-30);
+  border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   font-size: 12px;
   line-height: 15px;
@@ -136,7 +190,7 @@
   width: calc((100% - 14px) / 3); /* three options */
   height: var(--control);
   border-radius: var(--radius-pill);
-  background: var(--mint-40);
+  background: var(--accent);
   transition: translate var(--slide);
 }
 
@@ -161,7 +215,7 @@
   bottom: 6px;
   left: -0.5px;
   width: 1px;
-  background: var(--tone-30);
+  background: var(--line);
   content: '';
   transition: opacity var(--slide);
 }
@@ -198,7 +252,7 @@
 }
 
 .field__label {
-  color: var(--tone-60);
+  color: var(--text-label);
   font-size: 12px;
   line-height: 15px;
 }
@@ -209,7 +263,7 @@
 }
 
 .field__error {
-  color: var(--red-40);
+  color: var(--danger);
   font-size: 12px;
   line-height: 15px;
 }
@@ -222,17 +276,17 @@
   width: 100%;
   height: var(--control);
   padding: 0 11px;
-  border: 1px solid var(--tone-30);
+  border: 1px solid var(--line);
   border-radius: var(--radius-field);
   text-align: left;
 }
 
 .box:focus-within {
-  border-color: var(--mint-40);
+  border-color: var(--accent);
 }
 
 .box--error {
-  border-color: var(--red-40);
+  border-color: var(--danger);
 }
 
 .box--hug {
@@ -245,6 +299,10 @@
   flex: 1;
   width: 100%;
   min-width: 0;
+}
+
+.box__value--empty {
+  color: var(--text-soft);
 }
 
 .box > input:not(.box__native) {
@@ -349,7 +407,7 @@ dialog::backdrop {
 
 .message {
   padding: 40px var(--edge);
-  color: var(--tone-50);
+  color: var(--text-soft);
   text-align: center;
 }
 
@@ -364,7 +422,7 @@ dialog::backdrop {
   margin: 0 auto;
   padding: 12px 16px;
   border-radius: var(--radius-field);
-  background: var(--grey-90);
+  background: var(--text);
   color: var(--white);
   font-size: 12px;
   line-height: 15px;

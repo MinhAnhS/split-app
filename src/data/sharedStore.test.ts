@@ -134,6 +134,14 @@ describe('two phones', () => {
     expect(await failure(a.saveGroup(group({ version: 1 })))).toBe('gone');
   });
 
+  it('needs at least two people in a group', async () => {
+    const a = phone();
+    const first = (count: number) => group().people.slice(0, count);
+    expect(await failure(a.saveGroup(group({ people: first(1) })))).toBe('failed');
+    expect(await failure(a.saveGroup(group({ people: first(2) })))).toBe('saved');
+    expect(await failure(a.saveGroup(group({ version: 1, people: first(1) })))).toBe('failed');
+  });
+
   it('cannot remove a person who was just added to an expense', async () => {
     const [a, b] = [phone(), phone()];
     await a.saveGroup(group());

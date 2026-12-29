@@ -33,11 +33,15 @@ interface SplitSheetProps {
 }
 
 export function SplitSheet({ people, currency, amount, split, onApply, onClosed }: SplitSheetProps) {
+  /** Nobody is chosen yet: everyone is ticked as a suggestion, which can be saved right away. */
+  const [suggesting] = useState(() => Object.keys(split.values).length === 0);
   /** The split this window opened with. Saving changes `split` while the window is still sliding away. */
-  const [start] = useState(split);
+  const [start] = useState<Split>(() =>
+    suggesting ? { method: 'equal', values: Object.fromEntries(people.map((p) => [p.id, 1])) } : split,
+  );
   const [closing, setClosing] = useState(false);
-  const [method, setMethod] = useState(split.method);
-  const [chosen, setChosen] = useState(() => new Set(Object.keys(split.values).filter((id) => split.values[id])));
+  const [method, setMethod] = useState(start.method);
+  const [chosen, setChosen] = useState(() => new Set(Object.keys(start.values).filter((id) => start.values[id])));
   /** What is typed, per method, so switching back and forth loses nothing. */
   const [typed, setTyped] = useState<Record<'exact' | 'percent', Record<string, string>>>(() => {
     const texts = (format: (n: number) => string) =>
@@ -65,6 +69,7 @@ export function SplitSheet({ people, currency, amount, split, onApply, onClosed 
     unreadable ||
     method !== start.method ||
     people.some(({ id }) => (draft.values[id] ?? 0) !== (start.values[id] ?? 0));
+  const canSave = changed || suggesting;
   const count = Object.keys(draft.values).length;
   const everyone = count === people.length;
 
@@ -92,14 +97,14 @@ export function SplitSheet({ people, currency, amount, split, onApply, onClosed 
   return (
     <Modal className="sheet" label="Split options" onClose={dismiss} closing={closing} onClosed={onClosed}>
       <div className="split__top">
-        <div className={`split__head ${changed ? 'split__head--changed' : ''}`}>
-          <div className="split__back" inert={changed}>
+        <div className={`split__head ${canSave ? 'split__head--changed' : ''}`}>
+          <div className="split__back" inert={canSave}>
             <button type="button" className="round-button" aria-label="Back" onClick={close}>
               <Icon name="chevron-24" />
             </button>
           </div>
           <h2 className="split__title">Split options</h2>
-          <div className="split__actions" inert={!changed}>
+          <div className="split__actions" inert={!canSave}>
             <SaveActions discardLabel="Discard" incomplete={!ready} onDiscard={close} onSave={save} />
           </div>
         </div>

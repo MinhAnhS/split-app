@@ -1,17 +1,17 @@
 # Status and next steps
 
-Last updated: 28 December 2026.
+Last updated: 29 December 2026.
 
 ## Done
 
-- Calculations, swatches, type, icons and shared components
+- Calculations, colours, type, icons and shared components
 - All screens, for phone and tablet, checked in a desktop browser and measured against Figma
 - Shared database (Firebase): connection, live updates, offline reading, and a question when two people change the same thing
-- 64 automated tests
+- 66 automated tests
 - Checked on the real Firebase project with two browser windows (28 December 2026): saving, live updates, editing the same expense, four saves at the same moment, removing people who have expenses, wrong data, no connection, deleting. The access rules refuse malformed groups and every other collection
+- The new expense page that starts empty (29 December 2026): saving with Save and from the "Save expense?" question, and changing a saved expense. Creating and editing a group in the same way. Both checked in a copy that saves in the browser instead of the real database
+- Version line on the first page and the changelog page (v1.2)
 - Published on GitHub Pages (28 December 2026): <https://minhanhs.github.io/split-app/>. `.github/workflows/publish.yml` tests, builds and publishes after every push to `main`. The repository is public, so keep personal details and secret keys out, also out of commits
-
-**Not on the live site yet:** the new space at the top of each page (16px in a browser, 32px on the home page, 40px full screen). Remove this line once it is uploaded.
 
 Groups made before the database was connected stay in that one browser and are not shown any more. They were only test data.
 
@@ -27,7 +27,7 @@ Groups made before the database was connected stay in that one browser and are n
 
 ### 1. Owner reviews the screens
 
-These have no Figma design yet and follow the existing style: the "Keep your changes?" question, the "No connection" note, "Loading…" and "Saving…".
+These have no Figma design yet and follow the existing style: the start of a new group, the "Save group?" question, the note that a group needs two people, the "Keep your changes?" question, the "No connection" note, "Loading…" and "Saving…".
 
 Known gap: if a friend deletes the expense or group you are editing, the app goes back one screen without explaining why.
 

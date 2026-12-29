@@ -12,6 +12,11 @@ import { goBack, navigate, useLeaveGuard } from '../navigation';
 
 const tidy = (name: string) => name.trim().replace(/\s+/g, ' ');
 
+function hasSameName(people: Person[]) {
+  const names = people.map((p) => tidy(p.name).toLowerCase()).filter(Boolean);
+  return new Set(names).size < names.length;
+}
+
 export function CreateGroup() {
   return <GroupForm expenses={[]} />;
 }
@@ -29,8 +34,9 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
   const [people, setPeople] = useState<Person[]>(group?.people ?? []);
   /** Text in the "Add more" row, or null while that row is just a button. */
   const [adding, setAdding] = useState<string | null>(null);
+  /** The person whose name is being typed right now. */
+  const [renaming, setRenaming] = useState<string | null>(null);
   const [asking, setAsking] = useState<'leave' | 'delete' | 'conflict' | null>(null);
-  const [showErrors, setShowErrors] = useState(false);
   const [failed, setFailed] = useState('');
   const [busy, setBusy] = useState(false);
   const addInput = useRef<HTMLInputElement>(null);
@@ -40,15 +46,10 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
   const dirty =
     name !== (base?.name ?? '') || JSON.stringify(everyone) !== JSON.stringify(base?.people ?? []);
 
-  const names = everyone.map((p) => tidy(p.name).toLowerCase());
-  const nameError = tidy(name) ? '' : 'Give the group a name.';
-  const peopleError = names.some((n) => !n)
-    ? 'Every person needs a name.'
-    : new Set(names).size < names.length
-      ? 'Two people have the same name. Make them different so you can tell them apart.'
-      : names.length < 2
-        ? 'Add at least two people.'
-        : '';
+  const canSave =
+    tidy(name) !== '' && everyone.length >= 2 && everyone.every((p) => tidy(p.name)) && !hasSameName(everyone);
+  // Waits until a name is finished, because "An" may still become "Anna".
+  const sameName = hasSameName(people.filter((p) => p.id !== renaming));
 
   function commitAdding(keepOpen: boolean) {
     if (adding !== null && tidy(adding)) setPeople(everyone);
@@ -62,7 +63,7 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
     setName(group?.name ?? '');
     setPeople(group?.people ?? []);
     setAdding(null);
-    setShowErrors(false);
+    setRenaming(null);
     setAsking(null);
   }
 
@@ -75,7 +76,7 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
     setAsking(null);
     setFailed('');
     commitAdding(false);
-    if (nameError || peopleError) return setShowErrors(true);
+    if (!canSave) return;
     setBusy(true);
     const now = new Date().toISOString();
     const next: Group = {
@@ -113,8 +114,10 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
     }
   }
 
-  const leave = () => (busy ? undefined : dirty ? setAsking('leave') : goBack(parent));
-  useLeaveGuard(dirty || busy, () => {
+  // While something is missing or wrong there is nothing to save, so going back leaves without asking.
+  const askFirst = dirty && canSave;
+  const leave = () => (busy ? undefined : askFirst ? setAsking('leave') : goBack(parent));
+  useLeaveGuard(askFirst || busy, () => {
     if (!busy) setAsking('leave');
   });
 
@@ -122,17 +125,11 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
     <div className="screen">
       <Header
         onBack={leave}
-        title={group && !dirty ? 'Group settings' : undefined}
+        title={group ? 'Group settings' : 'New group'}
         details={group ? [group.name] : []}
-        actions={
-          (!group || dirty) && (
-            <SaveActions
-              discardLabel="Discard"
-              busy={busy}
-              onDiscard={() => (group ? reset() : goBack(parent))}
-              onSave={() => save()}
-            />
-          )
+        changed={dirty}
+        changeActions={
+          <SaveActions discardLabel="Discard" busy={busy} hideSave={!canSave} onDiscard={reset} onSave={() => save()} />
         }
       />
       <main className="content group-form">
@@ -140,16 +137,16 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
           <label className="field__label" htmlFor="group-name">
             Group name
           </label>
-          <div className={`box ${showErrors && nameError ? 'box--error' : ''}`}>
+          <div className="box">
             <input
               id="group-name"
               value={name}
               maxLength={60}
               autoComplete="off"
+              placeholder="group name"
               onChange={(e) => setName(e.target.value)}
             />
           </div>
-          {showErrors && nameError && <p className="field__error">{nameError}</p>}
         </div>
 
         <section className="people">
@@ -162,12 +159,15 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
               <li key={person.id} className="person-row">
                 <input
                   aria-label="Name"
+                  placeholder="Name"
                   value={person.name}
                   maxLength={40}
                   autoComplete="off"
                   onChange={(e) =>
                     setPeople(people.map((p) => (p.id === person.id ? { ...p, name: e.target.value } : p)))
                   }
+                  onFocus={() => setRenaming(person.id)}
+                  onBlur={() => setRenaming(null)}
                 />
                 {!locked.has(person.id) && (
                   <button
@@ -209,7 +209,12 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
               )}
             </li>
           </ul>
-          {showErrors && peopleError && <p className="field__error people__error">{peopleError}</p>}
+          {everyone.length < 2 && <p className="group-form__note people__message">*A group needs at least two people</p>}
+          {sameName && (
+            <p className="field__error people__message">
+              Two people have the same name. Make them different so you can tell them apart.
+            </p>
+          )}
         </section>
 
         {group && <p className="group-form__note">*Only people without expenses can be removed</p>}
@@ -227,15 +232,15 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
 
       {asking === 'leave' && (
         <ConfirmDialog
-          title="Save changes?"
+          title={group ? 'Save changes?' : 'Save group?'}
           tone="primary"
-          confirmLabel="Save changes"
-          cancelLabel="Discard changes"
+          confirmLabel={group ? 'Save changes' : 'Save new group'}
+          cancelLabel={group ? 'Discard changes' : 'Discard group'}
           onConfirm={() => save()}
           onCancel={() => goBack(parent)}
           onDismiss={() => setAsking(null)}
         >
-          You have made changes to this group. Save it?
+          {group ? 'You have made changes to this group. Save it?' : 'Do you want to save this new group?'}
         </ConfirmDialog>
       )}
       {asking === 'conflict' && group && (

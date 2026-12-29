@@ -3,12 +3,14 @@ import { useGroup, useStatus } from './data';
 import { navigate, usePath } from './navigation';
 import { Balances } from './screens/Balances';
 import { ExpenseScreen } from './screens/ExpenseScreen';
+import { Changelog } from './screens/Changelog';
 import { CreateGroup, GroupSettings } from './screens/GroupForm';
 import { GroupPage } from './screens/GroupPage';
 import { Home } from './screens/Home';
 
 /**
  * /                    Home
+ * /changelog           What changed in each version
  * /new                 Create group
  * /g/:group            Group page
  * /g/:group/settings   Group settings
@@ -33,6 +35,7 @@ export function App() {
 function Screen() {
   const [, first, groupId, page, expenseId] = usePath().split('/');
   if (first === 'new') return <CreateGroup />;
+  if (first === 'changelog') return <Changelog />;
   if (first === 'g' && groupId) {
     return <GroupRoute key={groupId} groupId={groupId} page={page} expenseId={expenseId} />;
   }

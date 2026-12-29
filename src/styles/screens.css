@@ -18,8 +18,15 @@
   padding-top: max(32px, var(--top)); /* 32px in a browser; full screen already has more */
 }
 
-.home__title {
+.home__top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   padding-bottom: 0;
+}
+
+.home__title {
   color: var(--black);
   font-size: 32px;
   line-height: 39px;
@@ -59,7 +66,7 @@
 }
 
 .group-card__date {
-  color: var(--tone-50);
+  color: var(--text-soft);
   font-size: 10px;
   line-height: 12px;
   font-weight: 700;
@@ -71,11 +78,67 @@
   justify-content: space-between;
   width: 100%;
   padding: 24px 16px;
-  border: 1px solid var(--tone-30);
+  border: 1px solid var(--line);
   border-radius: var(--radius-field);
-  color: var(--tone-50);
+  color: var(--text-soft);
   font-size: 16px;
   line-height: 19px;
+}
+
+/* The line under the title: version and date. */
+.version {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 15px;
+}
+
+/* Easier to tap than the small text itself. */
+.version::after {
+  position: absolute;
+  inset: -8px -16px -20px;
+  content: '';
+}
+
+.version__line,
+.release__line {
+  width: 1px;
+  margin: 0 -0.5px;
+  background: var(--line);
+}
+
+.version__line {
+  height: 8px;
+}
+
+/* ---------- Changelog ---------- */
+.changelog {
+  margin: 0 calc(-1 * var(--edge));
+}
+
+.release {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px var(--edge);
+  border-bottom: 1px solid var(--line);
+}
+
+.release__head {
+  display: flex;
+  gap: 8px;
+}
+
+.release__text {
+  line-height: 22px;
+}
+
+.release__text li {
+  margin-left: 21px;
+  list-style: disc;
 }
 
 /* ---------- Group page ---------- */
@@ -94,7 +157,7 @@
   min-width: 0;
   min-height: var(--control);
   padding: 11.5px 12px;
-  border: 1px solid var(--tone-30);
+  border: 1px solid var(--line);
   border-radius: 20px;
   font-size: 12px;
   line-height: 15px;
@@ -102,7 +165,7 @@
 }
 
 .group-total__label {
-  color: var(--tone-60);
+  color: var(--text-label);
 }
 
 .group-total__amounts {
@@ -125,7 +188,7 @@
   width: 100%;
   padding: 12px;
   border-radius: var(--radius-field);
-  background: var(--tone-5);
+  background: var(--surface);
   text-align: left;
 }
 
@@ -136,7 +199,7 @@
   align-items: center;
   gap: 2px;
   min-width: 35px;
-  color: var(--tone-60);
+  color: var(--text-label);
   font-size: 10px;
   line-height: 12px;
 }
@@ -151,7 +214,7 @@
   /* The divider is a zero-width line in Figma, so its thickness is pulled back out. */
   margin-left: -0.75px;
   padding-left: 11.25px;
-  border-left: 1.5px solid var(--tone-30);
+  border-left: 1.5px solid var(--line);
 }
 
 .expense-card__title {
@@ -159,7 +222,7 @@
 }
 
 .expense-card__payer {
-  color: var(--tone-60);
+  color: var(--text-label);
   font-size: 12px;
   line-height: 15px;
 }
@@ -190,7 +253,7 @@
   margin-top: 8px;
   padding: 20px;
   border-radius: var(--radius-field);
-  background: var(--tone-5);
+  background: var(--surface);
 }
 
 .breakdown__head {
@@ -198,7 +261,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  color: var(--tone-60);
+  color: var(--text-label);
   font-size: 16px;
   line-height: 19px;
 }
@@ -235,8 +298,6 @@
 }
 
 .split__actions {
-  display: flex;
-  gap: 12px;
   opacity: 0;
   translate: calc(100% + 24px);
 }
@@ -279,17 +340,17 @@
 }
 
 .split__left {
-  color: var(--tone-50);
+  color: var(--text-soft);
   font-size: 12px;
   line-height: 15px;
 }
 
 .split__left--done {
-  color: var(--mint-40);
+  color: var(--accent);
 }
 
 .split__left--over {
-  color: var(--red-40);
+  color: var(--danger);
 }
 
 .split__all {
@@ -299,14 +360,14 @@
   align-self: stretch;
   margin-left: -0.5px;
   padding-left: 19.5px;
-  border-left: 1px solid var(--tone-30);
+  border-left: 1px solid var(--line);
 }
 
 .split__line {
   height: 0;
   margin: 0;
   border: 0;
-  outline: 0.5px solid var(--tone-30);
+  outline: 0.5px solid var(--line);
 }
 
 .split__people {
@@ -329,13 +390,13 @@
   height: var(--control);
   padding: 0 12px;
   border-radius: var(--radius-field);
-  background: var(--tone-5);
+  background: var(--surface);
   text-align: left;
 }
 
 .split-row--on {
-  border: 1px solid var(--mint-40);
-  background: var(--mint-5);
+  border: 1px solid var(--accent);
+  background: var(--accent-tint);
 }
 
 .split-row__value {
@@ -348,17 +409,17 @@
 .split-row__value input {
   width: 60px;
   padding: 4px 0;
-  border-bottom: 1px solid var(--tone-30);
+  border-bottom: 1px solid var(--line);
   text-align: right;
 }
 
 .split-row__value input:focus {
-  border-color: var(--mint-40);
+  border-color: var(--accent);
 }
 
 .split-row:not(.split-row--on) .split-row__value,
 .split-row__value input::placeholder {
-  color: var(--tone-40);
+  color: var(--text-empty);
 }
 
 .tick {
@@ -367,13 +428,13 @@
   place-items: center;
   width: 20px;
   height: 20px;
-  border: 1px solid var(--tone-30);
+  border: 1px solid var(--line);
   border-radius: 50%;
 }
 
 .tick--on {
   border: 0;
-  background: var(--mint-40);
+  background: var(--accent);
 }
 
 /* ---------- Group form ---------- */
@@ -396,7 +457,7 @@
 }
 
 .people__head > :first-child {
-  color: var(--tone-60);
+  color: var(--text-label);
 }
 
 .people__list {
@@ -411,7 +472,7 @@
   width: 100%;
   height: var(--control);
   padding: 0 var(--edge);
-  border-bottom: 1px solid var(--tone-30);
+  border-bottom: 1px solid var(--line);
 }
 
 .person-row input {
@@ -420,23 +481,23 @@
 }
 
 .person-row:focus-within {
-  border-color: var(--mint-40);
+  border-color: var(--accent);
 }
 
 .person-row--add {
-  color: var(--tone-50);
+  color: var(--text-soft);
 }
 
 .person-row--add input {
-  color: var(--grey-90);
+  color: var(--text);
 }
 
-.people__error {
+.people__message {
   margin-top: 12px;
 }
 
 .group-form__note {
-  color: var(--tone-50);
+  color: var(--text-soft);
   font-size: 12px;
   line-height: 15px;
 }
@@ -453,39 +514,82 @@
 }
 
 .balance {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 20px var(--edge);
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
 }
 
-.balance + .balance {
-  border-top: 1px solid var(--tone-30);
+.balance__head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 20px var(--edge) 16px;
+  text-align: left;
 }
 
 .balance__title {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-soft);
   font-size: 16px;
   line-height: 19px;
   overflow-wrap: anywhere;
 }
 
-.balance__spent {
-  color: var(--tone-50);
+.balance__title > strong {
+  color: var(--text);
 }
 
-.balance__currency {
+.balance__head > img {
+  transition: rotate var(--slide);
+}
+
+.balance--open .balance__head > img {
+  rotate: 90deg;
+}
+
+/* A grid row can slide between nothing and the height of what is inside. */
+.balance__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--slide),
+    opacity var(--slide);
+}
+
+.balance--open .balance__panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.balance__details {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 16px;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 var(--edge);
+}
+
+.balance__details > .tree {
   padding: 0 12px;
 }
 
+.balance__share {
+  margin-bottom: 16px;
+  color: var(--text-label);
+  font-size: 12px;
+  line-height: 15px;
+  overflow-wrap: anywhere;
+}
+
 .positive {
-  color: var(--mint-60);
+  color: var(--gets-back);
 }
 
 .negative {
-  color: var(--red-60);
+  color: var(--owes);
 }
 
 .breakdown__error {

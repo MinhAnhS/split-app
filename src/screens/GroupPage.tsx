@@ -20,7 +20,7 @@ export function GroupPage({ group, expenses }: { group: Group; expenses: Expense
       >
         <div className="group-bar">
           <div className="group-total">
-            <span className="group-total__label">Group total spending</span>
+            <span className="group-total__label">Group total</span>
             <span className="group-total__amounts">
               {(totals.length ? totals : [formatMoney(0, 'EUR')]).map((text) => (
                 <span key={text}>{text}</span>

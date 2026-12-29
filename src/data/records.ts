@@ -29,6 +29,7 @@ export const putGroup =
   (group: Group): Change =>
   (current) => {
     checkVersion(current?.group, group.version);
+    if (group.people.length < 2) throw new StoreError('failed');
     const expenses = current?.expenses ?? [];
     const stays = new Set(group.people.map((p) => p.id));
     if ([...peopleWithExpenses(expenses)].some((id) => !stays.has(id))) throw new StoreError('person_in_use');

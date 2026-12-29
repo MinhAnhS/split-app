@@ -16,11 +16,13 @@ Read this file first, then the document in `docs/` for the area you are changing
 
 1. **Never mention any other expense-splitting product by name**: not in code, docs, file names, commits or pull requests. Describe the behaviour instead, for example "debt simplification".
 2. Do not add or suggest what [docs/decisions.md](docs/decisions.md) lists as left out.
-3. Do not put personal details (names, email addresses) or secret keys in the repository.
-4. Money is always a whole number of minor units (cents). Never use decimals for money.
-5. Any change to `src/lib`, `src/data` or `firebase/firestore.rules` needs a test or a check on the real project. The debt calculation is the most important part of the app.
-6. Phone first (390px wide), then tablet. Do not design a desktop layout until asked.
-7. Update the docs in the same change as the code.
+3. The repository is public. Keep out personal details (names, email addresses), secret keys, links to private files, and the names of employers, clients or their projects. Check this before every commit, also in file names and commit messages.
+4. Before adding an icon, font, illustration or other asset, find out where it comes from and whether it may be used in a public project. Free ones that ask for a credit get one in the README.
+5. Money is always a whole number of minor units (cents). Never use decimals for money.
+6. Any change to `src/lib`, `src/data` or `firebase/firestore.rules` needs a test or a check on the real project. The debt calculation is the most important part of the app.
+7. Phone first (390px wide), then tablet. Do not design a desktop layout until asked.
+8. Update the docs in the same change as the code.
+9. **Every update that goes live gets an entry in the changelog.** See "Changelog" below.
 
 ## Commands
 
@@ -43,6 +45,7 @@ React 19, TypeScript (strict), Vite, Vitest, `firebase` (Firestore only, loaded 
 ```
 src/
   main.tsx            Start: fonts, styles, iPhone zoom setting
+  changelog.ts        Versions, dates and what changed. Shown in the app
   App.tsx             List of routes; sends dead links one level up
   navigation.ts       Hash router, back behaviour, unsaved-changes guard
   lib/                Pure calculations, no React. Tests sit next to each file
@@ -54,7 +57,7 @@ src/
   data/
     config.ts         Firebase apiKey and projectId. Empty = save in this browser
     store.ts          The Store interface, failure reasons and their messages
-    records.ts        Rules for every change: versions, people in use, correct shares
+    records.ts        Rules for every change: versions, people in use, at least two people, correct shares
     sharedStore.ts    Shared version: copy on the device, own changes, connection status
     firebase.ts       The connection sharedStore uses, and how groups are stored
     localStore.ts     Version that saves in this browser
@@ -62,12 +65,12 @@ src/
   components/         Header, Dialog, Icon, Tree (the "owes" lines)
   screens/            One file per screen. GroupForm serves both create and settings
   styles/
-    tokens.css        Colour swatches, radii, shadows, sizes
+    tokens.css        Colours, radii, shadows, sizes
     base.css          Reset and text defaults
     components.css    Shared pieces
     screens.css       Per screen
     layout.css        Tablet and very small phones
-  assets/icons/       SVG files exported from Figma, unedited
+  assets/icons/       SVG files exported from Figma, with the Font Awesome credit added
 firebase/
   firestore.rules     Access rules. The owner pastes them into the Firebase console
 ```
@@ -84,7 +87,7 @@ The exact shapes are in `src/lib/types.ts`.
 
 - `version` goes up with every change and is used to notice conflicts. 0 means new. An expense does not change its group's version.
 
-`localStorage` keys: `split-app/v1` holds all groups and expenses of the browser-only version. `split-app/shared/v2` is the device's copy of the shared data. `split-app/payer/<groupId>` holds who paid last on this device, used as the starting choice for a new expense.
+`localStorage` keys: `split-app/v1` holds all groups and expenses of the browser-only version. `split-app/shared/v2` is the device's copy of the shared data.
 
 ## The shared database
 
@@ -95,14 +98,33 @@ Setup steps for the owner: [docs/firebase-setup.md](docs/firebase-setup.md). Sup
 - **Changes** run in a Firestore transaction, using the functions in `records.ts`. If someone else saved in between, Firestore runs the function again on the newest data. The browser-only store uses the same functions.
 - **Two counters**: `version` belongs to one group or expense and is used to notice conflicts. `revision` counts every save of the document and tells the store which answer is newer. Do not check it in the access rules: that was tried, and two people saving at the same moment were then refused instead of retried.
 - **Conflicts**: if `version` is outdated, saving fails with `conflict`, the store shows the newer version, and the screen asks "Keep your changes?".
-- **Access rules** cannot check that shares add up, because they cannot loop. So `isExpenseOf` checks each expense before saving **and** after loading; wrong ones are left out. The rules check the shape of a group and allow one changed expense per save.
+- **Access rules** cannot check that shares add up, because they cannot loop. So `isExpenseOf` checks each expense before saving **and** after loading; wrong ones are left out. The rules check the shape of a group and allow one changed expense per save. They still accept a group with one person; the app itself asks for two.
 - **Live updates** come from one listener on all groups. Data marked `fromCache` is ignored: it means there is no connection.
 - **Offline**: the last data stays readable from our own copy in `localStorage`. Changes are refused, not queued, on purpose. Firestore's own offline storage is not used.
 - **Tests** use a stand-in for the database. `firebase.ts` and the rules are not covered by automated tests; they were checked by hand on the real project (see docs/roadmap.md). The Firebase emulator could do that, but needs Java (JDK 25), which the owner's computer does not have.
-- **The development server uses the real database.** Delete test groups afterwards, and never touch groups you did not create.
+- **The development server uses the real database.** Delete test groups afterwards, and never touch groups you did not create. To test saving safely, copy the project to a temporary folder, empty the two values in its `src/data/config.ts`, and run that copy on another port.
 - After changing `firestore.rules`, the owner must publish them again in the console.
 
+## Changelog
+
+The first page shows the current version and its date. Tapping it opens the changelog, for the people using the app. Both come from `src/changelog.ts`, the only place with a version number.
+
+- **One entry per upload to `main`.** v1.0 and v1.1 are live since 28 December 2026. Never change an entry that is live, except to correct a mistake.
+- **While working**: add each change people will notice to the entry that is not live yet. If the last entry is already live, start a new one. Check on the live site, or with `git fetch` and `git log origin/main`.
+- **Number**: count the second number up (1.2, 1.3, … 1.10). The first number changes only when the owner says so.
+- **Date**: the day it goes live. Set it again right before the last commit, because work often takes longer than a day.
+- **Words**: write for someone who knows nothing about software. One line on what the version is about, then short points, each saying what they can do now or what looks different. No technical terms, file names or internal changes. Leave out what nobody notices, such as documentation or code clean-up.
+  - Good: "Save only appears when everything needed is filled in."
+  - Not: "Refactored form validation and added canSave."
+- **Undoing an update** is an update too: keep the old entry and add a new one that says what was taken back. Otherwise the version number would go down.
+- **Only what is true and new**: compare with the version before. Show the owner the text before publishing.
+- **Public**: the rules about names and private details count here too.
+
+A test checks the order, the numbers and the dates.
+
 ## Publishing
+
+Steps, setup on a new computer and what to do when it fails: [docs/github-setup.md](docs/github-setup.md).
 
 - Every push to `main` on GitHub runs `.github/workflows/publish.yml`: tests, build, then the live site. If a test fails, the live site stays as it was.
 - The repository is public. Commits use GitHub's private "noreply" address, set in this folder's git settings. Check it before committing on another computer.
@@ -111,7 +133,7 @@ Setup steps for the owner: [docs/firebase-setup.md](docs/firebase-setup.md). Sup
 
 - **Routes** live after the `#`, because GitHub Pages cannot serve other addresses. The full list is in `App.tsx`.
 - **Going back**: use `goBack(parent)`, not `navigate`. It uses the browser history when there is one, and otherwise opens the parent screen.
-- **Unsaved changes**: `useLeaveGuard` catches the phone's back button and the screen asks "Save changes?". The back arrow does the same. Guards stack: the one added last goes first, so an open split sheet handles the back button before the screen under it.
+- **Unsaved changes**: `useLeaveGuard` catches the phone's back button and the screen asks "Save changes?". The back arrow does the same. For something new it asks "Save expense?" or "Save group?". The question is skipped while `canSave` is false, because something is missing or wrong; Save is hidden then too. Guards stack: the one added last goes first, so an open split sheet handles the back button before the screen under it.
 - **Dialogs and the split sheet** use the native `<dialog>` element through `components/Dialog.tsx`. To animate closing, set `closing`, style `.is-closing`, and remove the component in `onClosed`; removing it directly skips the animation.
 - **Pickers**: currency, payer and date are native controls laid invisibly over the styled boxes, so every phone shows its own picker.
 - **iPhone zoom**: Safari zooms into fields with text under 16px. The design uses 14px, so `main.tsx` turns this off on iPhone and iPad only.

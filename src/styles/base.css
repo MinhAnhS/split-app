@@ -17,7 +17,7 @@ html:has(dialog[open]) {
 body {
   margin: 0;
   background: var(--white);
-  color: var(--grey-90);
+  color: var(--text);
   font-family: Inter, sans-serif;
   font-size: 14px;
   font-weight: 400;
@@ -69,12 +69,12 @@ input {
 }
 
 input::placeholder {
-  color: var(--tone-50);
+  color: var(--text-soft);
   opacity: 1;
 }
 
 :focus-visible {
-  outline: 2px solid var(--mint-40);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 

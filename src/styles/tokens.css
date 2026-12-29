@@ -1,29 +1,31 @@
 /*
- * Colour swatches and measurements taken from Figma. Change a colour here and it changes everywhere.
- * Names match the Figma swatches. The four marked "ours" have no name in Figma.
+ * Colours and measurements taken from Figma. Change a colour here and it changes everywhere.
+ * A colour is named after what it is used for, not after its name in Figma.
  */
 :root {
-  --tone-5: #f7f9fd;
-  --tone-30: #dfe6ef;
-  --tone-40: #c7cdd6;
-  --tone-50: #949aa3;
-  --tone-60: #70767f;
+  --surface: #f7f9fd; /* cards, rows and the expense breakdown */
+  --line: #dfe6ef; /* outlines and dividers */
 
-  --mint-5: #f2fbf9;
-  --mint-40: #6dd4bf;
-  --mint-60: #2fa08a; /* ours: "gets back" amounts */
+  --text: #333333;
+  --text-label: #70767f;
+  --text-soft: #949aa3; /* secondary text, like the icons */
+  --text-empty: #c7cdd6; /* empty amounts in the split sheet */
 
-  --red-20: #fdc8c5;
-  --red-40: #f26c69;
-  --red-60: #c91514; /* ours: "owes" amounts */
+  --accent: #6dd4bf; /* main buttons, ticks */
+  --accent-tint: #f2fbf9; /* filled-in split row */
 
-  --grey-5: #f9f9f9;
-  --grey-30: #dcdcdc;
-  --grey-90: #333333;
+  --danger: #f26c69; /* delete buttons, error messages */
+  --danger-line: #fdc8c5; /* outline of the delete button */
+
+  --gets-back: #2fa08a;
+  --owes: #c91514;
+
+  --off: #f9f9f9; /* switched-off Save button */
+  --off-text: #dcdcdc;
 
   --white: #ffffff;
-  --black: #000000; /* ours: the "Split." title */
-  --overlay: rgb(0 0 0 / 30%); /* ours: behind dialogs and the split sheet */
+  --black: #000000; /* the "Split." title */
+  --overlay: rgb(0 0 0 / 30%); /* behind dialogs and the split sheet */
 
   --radius-field: 12px;
   --radius-header: 32px;

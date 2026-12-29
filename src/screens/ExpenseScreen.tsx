@@ -18,26 +18,24 @@ interface Draft {
   currency: CurrencyCode;
   amount: string;
   date: string;
+  /** Empty until someone is chosen. */
   paidBy: string;
+  /** Has no values until people are chosen. */
   split: Split;
 }
 
-/** Remembers who last paid in a group on this device, as a starting point for the next expense. */
-const payerKey = (groupId: string) => `split-app/payer/${groupId}`;
-
-function startingDraft(group: Group, expenses: Expense[], expense?: Expense): Draft {
+function startingDraft(expenses: Expense[], expense?: Expense): Draft {
   if (expense) {
     const { title, currency, amount, date, paidBy, split } = expense;
     return { title, currency, amount: amountToInput(amount, currency), date, paidBy, split };
   }
-  const lastPayer = localStorage.getItem(payerKey(group.id));
   return {
     title: '',
     currency: expenses[0]?.currency ?? 'EUR',
     amount: '',
     date: toLocalInput(new Date()),
-    paidBy: group.people.find((p) => p.id === lastPayer)?.id ?? group.people[0]!.id,
-    split: { method: 'equal', values: Object.fromEntries(group.people.map((p) => [p.id, 1])) },
+    paidBy: '',
+    split: { method: 'equal', values: {} },
   };
 }
 
@@ -45,10 +43,11 @@ function startingDraft(group: Group, expenses: Expense[], expense?: Expense): Dr
 function withoutRemoved(draft: Draft, people: string[]): Draft {
   const known = Object.entries(draft.split.values).filter(([id]) => people.includes(id));
   const complete = known.length === Object.keys(draft.split.values).length;
-  if (complete && people.includes(draft.paidBy)) return draft;
+  const payerKnown = !draft.paidBy || people.includes(draft.paidBy);
+  if (complete && payerKnown) return draft;
   return {
     ...draft,
-    paidBy: people.includes(draft.paidBy) ? draft.paidBy : people[0]!,
+    paidBy: payerKnown ? draft.paidBy : '',
     split: complete ? draft.split : { ...draft.split, values: Object.fromEntries(known) },
   };
 }
@@ -56,13 +55,13 @@ function withoutRemoved(draft: Draft, people: string[]): Draft {
 export function ExpenseScreen({ group, expenses, expense }: { group: Group; expenses: Expense[]; expense?: Expense }) {
   const parent = `/g/${group.id}`;
   /** What this screen started from: the saved expense, and the same as form values. */
-  const [base, setBase] = useState(() => ({ expense, draft: startingDraft(group, expenses, expense) }));
+  const [base, setBase] = useState(() => ({ expense, draft: startingDraft(expenses, expense) }));
   const initial = base.draft;
   const [typed, setDraft] = useState(initial);
   const [id] = useState(() => expense?.id ?? newId());
   const [splitting, setSplitting] = useState(false);
   const [asking, setAsking] = useState<'leave' | 'delete' | 'conflict' | null>(null);
-  const [showErrors, setShowErrors] = useState(false);
+  const [typingAmount, setTypingAmount] = useState(false);
   const [failed, setFailed] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -71,10 +70,9 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
 
   /** Starts again from what is saved now. */
   function reload() {
-    const draft = startingDraft(group, expenses, expense);
+    const draft = startingDraft(expenses, expense);
     setBase({ expense, draft });
     setDraft(draft);
-    setShowErrors(false);
     setAsking(null);
   }
   // Someone else changed this expense while it was only being viewed: show their version.
@@ -95,9 +93,13 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
     draft.split === initial.split;
   const shares = sameSplit ? base.expense!.shares : computeShares(draft.split, amount, peopleIds, id);
 
-  const titleError = draft.title.trim() ? '' : 'Say what the expense was for.';
-  const amountError = amount > 0 ? '' : draft.amount.trim() ? 'This amount is not valid.' : 'Enter the amount.';
-  const splitError = amountError || isSplitComplete(draft.split, amount) ? '' : splitMessage();
+  const hasSplit = amount > 0 && included.length > 0;
+  const splitError = !hasSplit || isSplitComplete(draft.split, amount) ? '' : splitMessage();
+  // Only what is typed can be wrong. An empty field shows its grey hint, and Save stays away until it is filled in.
+  const amountError = draft.amount.trim() && !(amount > 0) && !typingAmount ? 'This amount is not valid.' : '';
+  const canSave = draft.title.trim() !== '' && draft.paidBy !== '' && hasSplit && !splitError;
+  // A new expense shows who owes what once that is known, or what is wrong with the split.
+  const showBreakdown = expense || splitError || (hasSplit && draft.paidBy);
 
   function splitMessage() {
     const { used, target } = splitProgress(draft.split, amount);
@@ -120,7 +122,7 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
     if (busy) return;
     setAsking(null);
     setFailed('');
-    if (titleError || amountError || !shares) return setShowErrors(true);
+    if (!canSave || !shares) return;
     setBusy(true);
     try {
       await store.saveExpense({
@@ -136,7 +138,6 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
         updatedAt: new Date().toISOString(),
         version: basedOn,
       });
-      localStorage.setItem(payerKey(group.id), draft.paidBy);
     } catch (error) {
       setBusy(false);
       const reason = failReason(error);
@@ -162,26 +163,27 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
   }
 
   function discard() {
-    if (!expense) return goBack(parent);
     setFailed('');
     reload();
   }
 
-  const leave = () => (busy ? undefined : dirty ? setAsking('leave') : goBack(parent));
-  useLeaveGuard(dirty || busy, () => {
+  // While something is missing or wrong there is nothing to save, so going back leaves without asking.
+  const askFirst = dirty && canSave;
+  const leave = () => (busy ? undefined : askFirst ? setAsking('leave') : goBack(parent));
+  useLeaveGuard(askFirst || busy, () => {
     setSplitting(false);
     if (!busy) setAsking('leave');
   });
 
-  const viewing = expense && !dirty;
   return (
     <div className="screen">
       <Header
         onBack={leave}
-        title={viewing ? expense.title : undefined}
-        details={[group.name, nameOf(draft.paidBy)]}
+        title={expense ? expense.title : 'New expense'}
+        details={expense ? [group.name, nameOf(draft.paidBy)] : [group.name]}
+        changed={dirty}
         actions={
-          viewing ? (
+          expense && (
             <button
               type="button"
               className="round-button round-button--danger"
@@ -190,9 +192,16 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
             >
               <Icon name="trash-24" />
             </button>
-          ) : (
-            <SaveActions discardLabel={expense ? 'Discard changes' : 'Discard'} busy={busy} onDiscard={discard} onSave={() => save()} />
           )
+        }
+        changeActions={
+          <SaveActions
+            discardLabel="Discard changes"
+            busy={busy}
+            hideSave={!canSave}
+            onDiscard={discard}
+            onSave={() => save()}
+          />
         }
       />
       <main className="content form">
@@ -200,10 +209,16 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
           <label className="field__label" htmlFor="title">
             Expense info
           </label>
-          <div className={`box ${showErrors && titleError ? 'box--error' : ''}`}>
-            <input id="title" value={draft.title} maxLength={80} autoComplete="off" onChange={(e) => update({ title: e.target.value })} />
+          <div className="box">
+            <input
+              id="title"
+              value={draft.title}
+              maxLength={80}
+              autoComplete="off"
+              placeholder="expense name"
+              onChange={(e) => update({ title: e.target.value })}
+            />
           </div>
-          {showErrors && titleError && <p className="field__error">{titleError}</p>}
         </div>
 
         <div className="field">
@@ -227,7 +242,7 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
                 ))}
               </select>
             </div>
-            <div className={`box ${showErrors && amountError ? 'box--error' : ''}`}>
+            <div className={`box ${amountError ? 'box--error' : ''}`}>
               <input
                 id="amount"
                 inputMode="decimal"
@@ -235,10 +250,12 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
                 placeholder={amountToInput(0, draft.currency)}
                 value={draft.amount}
                 onChange={(e) => update({ amount: e.target.value })}
+                onFocus={() => setTypingAmount(true)}
+                onBlur={() => setTypingAmount(false)}
               />
             </div>
           </div>
-          {showErrors && amountError && <p className="field__error">{amountError}</p>}
+          {amountError && <p className="field__error">{amountError}</p>}
         </div>
 
         <div className="field">
@@ -267,9 +284,15 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
           <div className="field">
             <span className="field__label">Paid by</span>
             <div className="box">
-              <span className="box__value truncate">{nameOf(draft.paidBy)}</span>
+              <span className={`box__value truncate ${draft.paidBy ? '' : 'box__value--empty'}`}>{nameOf(draft.paidBy) || 'choose'}</span>
               <Icon name="chevron-16" turn="down" />
               <select className="box__native" aria-label="Paid by" value={draft.paidBy} onChange={(e) => update({ paidBy: e.target.value })}>
+                {/* Without this, the first person would look chosen already and could not be picked. */}
+                {!draft.paidBy && (
+                  <option value="" disabled hidden>
+                    choose
+                  </option>
+                )}
                 {group.people.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -281,43 +304,50 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
           <div className="field">
             <span className="field__label">Split with</span>
             <button type="button" className="box" onClick={() => setSplitting(true)}>
-              <span className="box__value truncate">{countPeople(included.length)}</span>
+              <span className={`box__value truncate ${included.length ? '' : 'box__value--empty'}`}>
+                {included.length ? countPeople(included.length) : 'choose'}
+              </span>
               <Icon name="people-16" />
             </button>
           </div>
         </div>
 
-        <section className="breakdown">
-          <div className="breakdown__head">
-            <h2 className="tree__text">
-              <span className="truncate">{nameOf(draft.paidBy)}</span>
-              <span> paid {money(amount)}</span>
-            </h2>
-            <button type="button" className="icon-button" aria-label="Split options" onClick={() => setSplitting(true)}>
-              <Icon name="edit-20" />
-            </button>
-          </div>
-          {splitError ? (
-            <button type="button" className="field__error breakdown__error" onClick={() => setSplitting(true)}>
-              {splitError}
-            </button>
-          ) : (
-            <Tree
-              rows={included.map((personId) => ({
-                key: personId,
-                content: (
-                  <>
-                    <strong className="truncate">{nameOf(personId)}</strong>
-                    <span>
-                      {personId === draft.paidBy ? '’s share ' : ' owes '}
-                      {money(shares?.[personId] ?? 0)}
-                    </span>
-                  </>
-                ),
-              }))}
-            />
-          )}
-        </section>
+        {showBreakdown && (
+          <section className="breakdown">
+            <div className="breakdown__head">
+              <h2 className="tree__text">
+                <span className="truncate">{nameOf(draft.paidBy)}</span>
+                <span>
+                  {draft.paidBy ? ' paid ' : 'Paid '}
+                  {money(amount)}
+                </span>
+              </h2>
+              <button type="button" className="icon-button" aria-label="Split options" onClick={() => setSplitting(true)}>
+                <Icon name="edit-20" />
+              </button>
+            </div>
+            {splitError ? (
+              <button type="button" className="field__error breakdown__error" onClick={() => setSplitting(true)}>
+                {splitError}
+              </button>
+            ) : (
+              <Tree
+                rows={included.map((personId) => ({
+                  key: personId,
+                  content: (
+                    <>
+                      <strong className="truncate">{nameOf(personId)}</strong>
+                      <span>
+                        {personId === draft.paidBy ? '’s share ' : ' owes '}
+                        {money(shares?.[personId] ?? 0)}
+                      </span>
+                    </>
+                  ),
+                }))}
+              />
+            )}
+          </section>
+        )}
         {failed && (
           <p className="field__error" role="alert">
             {failed}
@@ -337,15 +367,15 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
       )}
       {asking === 'leave' && (
         <ConfirmDialog
-          title="Save changes?"
+          title={expense ? 'Save changes?' : 'Save expense?'}
           tone="primary"
-          confirmLabel="Save changes"
-          cancelLabel="Discard changes"
+          confirmLabel={expense ? 'Save changes' : 'Save new expense'}
+          cancelLabel={expense ? 'Discard changes' : 'Discard expense'}
           onConfirm={() => save()}
           onCancel={() => goBack(parent)}
           onDismiss={() => setAsking(null)}
         >
-          You have made changes to this expense. Save it?
+          {expense ? 'You have made changes to this expense. Save it?' : 'Do you want to save this new expense?'}
         </ConfirmDialog>
       )}
       {asking === 'conflict' && expense && (

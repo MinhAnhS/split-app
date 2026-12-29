@@ -1,8 +1,10 @@
+import { useId, useState } from 'react';
 import { Header } from '../components/Header';
+import { Icon } from '../components/Icon';
 import { Tree } from '../components/Tree';
-import { computeBalances, peopleWithExpenses } from '../lib/balances';
+import { computeBalances, peopleWithExpenses, type CurrencyBalances } from '../lib/balances';
 import { formatMoney } from '../lib/money';
-import type { Expense, Group } from '../lib/types';
+import type { Expense, Group, Person } from '../lib/types';
 import { goBack } from '../navigation';
 
 export function Balances({ group, expenses }: { group: Group; expenses: Expense[] }) {
@@ -16,53 +18,103 @@ export function Balances({ group, expenses }: { group: Group; expenses: Expense[
       <main className="content balances">
         {!currencies.length && <p className="message">No expenses yet, so nobody owes anything.</p>}
         {currencies.length > 0 &&
-          group.people.map((person) => {
-            const spent = currencies
-              .filter((c) => c.spent[person.id])
-              .map((c) => formatMoney(c.spent[person.id]!, c.currency));
-            const open = currencies.filter((c) => c.net[person.id]);
-            return (
-              <section key={person.id} className="balance">
-                <h2 className="balance__title">
-                  <strong>{person.name}</strong>{' '}
-                  <span className="balance__spent">spent {spent.join(' + ') || formatMoney(0, currencies[0]!.currency)} in total</span>
-                </h2>
-                {!open.length && (
-                  <div className="balance__currency">
-                    <p className="balance__spent">{involved.has(person.id) ? 'All settled' : 'No expense'}</p>
-                  </div>
-                )}
-                {open.map(({ currency, net, debts }) => {
-                  const getsBack = net[person.id]! > 0;
-                  const tone = getsBack ? 'positive' : 'negative';
-                  const own = debts.filter((d) => d.from === person.id || d.to === person.id);
-                  return (
-                    <div key={currency} className="balance__currency">
-                      <p>
-                        {getsBack ? 'Gets back ' : 'Owes '}
-                        <span className={tone}>{formatMoney(Math.abs(net[person.id]!), currency)}</span>
-                      </p>
-                      <Tree
-                        rows={own.map((debt) => ({
-                          key: debt.from + debt.to,
-                          content: (
-                            <>
-                              <span className={`truncate ${getsBack ? 'bold' : ''}`}>{nameOf(debt.from)}</span>
-                              <span> owes </span>
-                              <span className={tone}>{formatMoney(debt.amount, currency)}</span>
-                              <span> to </span>
-                              <span className={`truncate ${getsBack ? '' : 'bold'}`}>{nameOf(debt.to)}</span>
-                            </>
-                          ),
-                        }))}
-                      />
-                    </div>
-                  );
-                })}
-              </section>
-            );
-          })}
+          group.people.map((person) => (
+            <Balance
+              key={person.id}
+              person={person}
+              currencies={currencies}
+              settledText={involved.has(person.id) ? 'all settled' : 'no expense'}
+              nameOf={nameOf}
+            />
+          ))}
       </main>
     </div>
+  );
+}
+
+interface BalanceProps {
+  person: Person;
+  currencies: CurrencyBalances[];
+  /** Shown when nothing is owed either way. */
+  settledText: string;
+  nameOf: (id: string) => string;
+}
+
+/** When a line is too long, the longer name is cut. A short name stays whole, so "Vic" never becomes "V…". */
+const canShrink = (name: string, other: string) => (name.length >= other.length || name.length > 12 ? 1 : 0);
+
+/** One person: what they owe or get back, and, when opened, with whom and their own share. */
+function Balance({ person, currencies, settledText, nameOf }: BalanceProps) {
+  const [open, setOpen] = useState(false);
+  const panel = useId();
+
+  /** Currencies are never added together: "42,54 € + 10,00 $". */
+  const amounts = (list: CurrencyBalances[], of: 'net' | 'spent') =>
+    list.map((c) => formatMoney(Math.abs(c[of][person.id]!), c.currency)).join(' + ');
+  const getsBack = currencies.filter((c) => (c.net[person.id] ?? 0) > 0);
+  const owes = currencies.filter((c) => (c.net[person.id] ?? 0) < 0);
+  const share = amounts(currencies.filter((c) => c.spent[person.id]), 'spent') || formatMoney(0, currencies[0]!.currency);
+
+  const debts = currencies.flatMap(({ currency, debts }) =>
+    debts.filter((d) => d.from === person.id || d.to === person.id).map((debt) => ({ ...debt, currency })),
+  );
+
+  return (
+    <section className={`balance ${open ? 'balance--open' : ''}`}>
+      <h2>
+        <button type="button" className="balance__head" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)}>
+          <span className="balance__title">
+            <strong>{person.name}</strong>
+            {getsBack.length > 0 && (
+              <>
+                {' gets back '}
+                <span className="positive">{amounts(getsBack, 'net')}</span>
+              </>
+            )}
+            {getsBack.length > 0 && owes.length > 0 && ','}
+            {owes.length > 0 && (
+              <>
+                {' owes '}
+                <span className="negative">{amounts(owes, 'net')}</span>
+              </>
+            )}
+            {!getsBack.length && !owes.length && ` ${settledText}`}
+          </span>
+          <Icon name="chevron-20" turn="down" />
+        </button>
+      </h2>
+      <div id={panel} className="balance__panel" inert={!open}>
+        <div className="balance__details">
+          {debts.length > 0 && (
+            <Tree
+              rows={debts.map((debt) => {
+                const receives = debt.to === person.id;
+                const from = nameOf(debt.from);
+                const to = nameOf(debt.to);
+                return {
+                  key: debt.currency + debt.from + debt.to,
+                  content: (
+                    <>
+                      <span className={`truncate ${receives ? 'bold' : ''}`} style={{ flexShrink: canShrink(from, to) }}>
+                        {from}
+                      </span>
+                      <span> owes </span>
+                      <span className={receives ? 'positive' : 'negative'}>{formatMoney(debt.amount, debt.currency)}</span>
+                      <span> to </span>
+                      <span className={`truncate ${receives ? '' : 'bold'}`} style={{ flexShrink: canShrink(to, from) }}>
+                        {to}
+                      </span>
+                    </>
+                  ),
+                };
+              })}
+            />
+          )}
+          <p className="balance__share">
+            {person.name}’s share in group: {share}
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }
