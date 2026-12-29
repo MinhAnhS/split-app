@@ -327,13 +327,26 @@
 }
 
 .tree__row {
+  position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
+}
+
+/* Continues the connecting line when the text takes more than one line. */
+.tree__row:not(:last-child)::before {
+  position: absolute;
+  top: 32px;
+  bottom: 0;
+  left: calc(22.7556px / 2 - 0.75px);
+  width: 1.5px;
+  background: var(--text-empty);
+  content: '';
 }
 
 .tree__text {
   display: flex;
+  padding: 7.5px 0;
   min-width: 0;
   white-space: pre;
 }

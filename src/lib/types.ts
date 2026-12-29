@@ -3,6 +3,8 @@ import type { CurrencyCode } from './money';
 export interface Person {
   id: string;
   name: string;
+  /** How to pay them back, in their own words: a phone number, a user name. Missing if not filled in. */
+  payment?: string;
 }
 
 export interface Group {

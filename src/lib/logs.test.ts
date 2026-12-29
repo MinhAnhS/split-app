@@ -76,6 +76,26 @@ describe('a group', () => {
     expect(groupText({ people: people.map((p) => (p.id === 'bo' ? { ...p, name: 'Bob' } : p)) })).toBe('Renamed Bo to Bob.');
     expect(groupText({})).toBeNull();
   });
+
+  it('payment info is mentioned, but never shown', () => {
+    const paying = (id: string, payment?: string) => people.map((p) => (p.id === id ? { ...p, payment } : p));
+    const found = (was: Group['people'], now: Group['people']) => {
+      const state = (list: Group['people']) => ({ group: { ...group, people: list }, expenses: [lunch] });
+      const change = findChange(state(was), state(now))!;
+      expect(JSON.stringify(change)).not.toMatch(/0401|0402/);
+      expect(readEntry(1, '', JSON.stringify(change))).not.toBeNull();
+      return logText(change, true);
+    };
+    expect(found(people, paying('bo', '0401'))).toBe('Payment info added for Bo.');
+    expect(found(paying('bo', '0401'), paying('bo', '0402'))).toBe('Payment info changed for Bo.');
+    expect(found(paying('bo', '0401'), people)).toBe('Payment info removed for Bo.');
+    expect(found(people, [...people, { id: 'x', name: 'Eve C.', payment: '0401' }])).toBe('Added Eve C. Payment info added for Eve C.'.replaceAll('Eve C', 'Eve\u00a0C'));
+    expect(found(paying('bo', '0401'), paying('bo', '0401').map((p) => (p.id === 'bo' ? { ...p, name: 'Bob' } : p)))).toBe('Renamed Bo to Bob.');
+    expect(found(paying('di', '0401'), people.slice(0, 3))).toBe('Removed Di.');
+    const created = findChange(undefined, { group: { ...group, people: paying('bo', '0401') }, expenses: [] })!;
+    expect(JSON.stringify(created)).not.toContain('0401');
+    expect(logText(created, true)).toBe('Group “Trip” created with Ann, Bo, Cy and Di. Payment info added for Bo.');
+  });
 });
 
 it('survives being stored, and skips what cannot be read', () => {

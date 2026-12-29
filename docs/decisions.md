@@ -4,7 +4,7 @@ Agreed with the owner in December 2026.
 
 ## What the app does
 
-- Create, rename and delete groups. Add, rename and remove people.
+- Create, rename and delete groups. Add, rename and remove people. Each can have payment info.
 - Add, edit and delete expenses. Each has a title, amount, currency, date and time, one payer and a split.
 - Split equally between chosen people, by exact amounts, or by percentage.
 - Show each person's balance and who should pay whom, with the fewest payments possible.
@@ -36,8 +36,8 @@ Do not add these unless the owner asks:
 ## Details filled in where Figma leaves them open
 
 - The first page shows the version and the date it went live. Tapping it opens the changelog: every version with its date and what changed, in plain words, newest first. (Owner's decision.)
-- The balances page shows one row per person with what they owe or get back. All rows start closed; tapping one opens who pays whom and, at the bottom, the person's share. Several rows can be open at once. (Owner's decision.)
-- "…’s share in group" is the person's **own share** of the expenses, not what they paid out. If someone pays 50 € and their part is 10 €, it says 10 €. (Owner's decision.)
+- The balances page shows one row per person with what they owe or get back. All rows start closed; tapping one opens who pays whom and, at the bottom, what the person paid and their own share. Several rows can be open at once. (Owner's decision.)
+- The bottom line of a person shows "Amount paid", what they paid out, and "Personal share", their **own share** of the expenses. If someone pays 50 € and their part is 10 €, it says 50 € and 10 €. The difference is what they get back or owe. (Owner's decision.)
 - With several currencies, a row lists each amount, for example "gets back 42,54 € + 10,00 $, owes 5,00 £".
 - The payer's own line on an expense reads "Anna's share", because nobody owes themselves.
 - The split sheet shows a back button while nothing is changed, and Discard and Save once something is. (Owner's decision.) For a new expense without a split yet, Discard and Save are there from the start. Discard closes the sheet and keeps the split as it was.
@@ -61,4 +61,9 @@ Do not add these unless the owner asks:
   - Nobody can edit or clear them. They disappear when the group is deleted.
   - Changes from before v1.3 were not recorded. The end of the list says so. Changes from a phone that still has an older version open are not recorded either, until the app is closed and opened again.
   - A new expense has no Logs button until it is saved. With unsaved changes, the button first asks the same question as going back.
+- Each person can have payment info: a phone number, a user name or anything else that helps to pay them back. It is optional; a name is still required. (Owner's decision.) It is plain text, and the app does not check it or open another app.
+  - On the balances page it stands in brackets after the name of the person who is owed, only in the list of someone who owes. If there is no room, it moves to a line of its own and is never cut.
+  - Everyone who opens the app can read it, like everything else.
+  - The logs say when it was added, changed or removed, and for whom, but not what it was. Logs cannot be erased, so a phone number that someone removes would otherwise stay there.
+- "Add more" adds an empty row. After typing the name of a new person, Enter goes on to the next one, so a whole group can be typed in one go. Rows that stay empty do not count and are not saved. With payment info but no name, a grey note says that everyone needs a name.
 - On the balances page, someone who is in no expense shows "no expense". (Owner's decision.) Someone who is in expenses but owes nothing and gets nothing back shows "all settled".

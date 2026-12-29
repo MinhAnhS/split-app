@@ -28,7 +28,7 @@ Ask: *"The last update broke something, go back to the version before."* This br
 ### Good to know
 
 - **The project is public.** Anyone can read the code and these documents, so names, email addresses and passwords must stay out. The free GitHub plan needs this for the website.
-- **GitHub may warn about a "Google API key".** That is the Firebase `apiKey`, which is made to be public (see [firebase-setup.md](firebase-setup.md)).
+- **GitHub may warn about a "Google API key".** That is the Firebase `apiKey`, which is made to be public (see [firebase-setup.md](firebase-setup.md)). Do not replace or delete the key, or the app loses its connection. To close the warning, open the repository on GitHub, go to **Security > Secret scanning**, open it and choose **Close as > Won't fix**. A warning about anything else is serious: ask your coding agent to look at it first.
 
 ## For the coding agent
 

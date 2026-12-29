@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { findChange, logText, type LogEntry } from '../lib/logs';
 import { computeShares } from '../lib/split';
 import type { Expense, Group, Split } from '../lib/types';
-import { changedExpenses, fromDocument, logsFromDocument, reasonFor } from './firebase';
+import { changedExpenses, fromDocument, logsFromDocument, peopleFields, reasonFor } from './firebase';
 import { putExpense, putGroup, type GroupRecord } from './records';
 import { createSharedStore, type Remote } from './sharedStore';
 import { failReason, StoreError } from './store';
@@ -302,6 +302,17 @@ describe('wrong data', () => {
     expect(fromDocument('trip', { ...document, people: 'nobody' })).toBeNull();
     expect(fromDocument('trip', {})).toBeNull();
   });
+});
+
+it('keeps payment info beside the people, where older versions leave it alone', () => {
+  const people = [{ id: 'ann', name: 'Ann', payment: '0401' }, { id: 'bo', name: 'Bo' }];
+  const stored = peopleFields(people);
+  expect(stored).toEqual({ people: [{ id: 'ann', name: 'Ann' }, { id: 'bo', name: 'Bo' }], payments: { ann: '0401' } });
+  expect(peopleFields(people.slice(1)).payments).toBeNull();
+  const document = { name: 'Trip', version: 1, revision: 1, expenses: {}, ...stored };
+  expect(fromDocument('trip', document)!.group.people).toEqual(people);
+  const wrong = { ann: 5, bo: '', gone: '0402' };
+  expect(fromDocument('trip', { ...document, payments: wrong })!.group.people).toEqual(stored.people);
 });
 
 it('sends only the expense that changed', () => {

@@ -13,10 +13,12 @@ service cloud.firestore {
 
       function isGroup() {
         return id.matches('^[A-Za-z0-9_-]{1,40}$')
-          && next().keys().hasOnly(['name', 'people', 'expenses', 'version', 'revision', 'createdAt', 'updatedAt'])
+          && next().keys().hasOnly(['name', 'people', 'expenses', 'version', 'revision', 'createdAt', 'updatedAt', 'payments'])
           && next().name is string && next().name.size() >= 1 && next().name.size() <= 100
           && next().people is list && next().people.size() >= 1 && next().people.size() <= 100
           && next().expenses is map
+          // How to pay each person back. Only there if someone filled it in.
+          && (!('payments' in next()) || (next().payments is map && next().payments.size() <= 100))
           && next().version is int
           && next().revision is int
           && next().createdAt is timestamp

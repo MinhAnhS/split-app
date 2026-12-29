@@ -1,6 +1,6 @@
 # Split.
 
-A small web app for sharing expenses with friends. Create a group, add what everyone paid, choose how each expense is split, and see who owes whom with as few payments as possible. Logs show what was changed, and when.
+A small web app for sharing expenses with friends. Create a group, add what everyone paid, choose how each expense is split, and see who owes whom with as few payments as possible. People can add how to pay them back, and logs show what was changed, and when.
 
 There is no login. It is made for phones first, and also works on tablets.
 
@@ -41,4 +41,5 @@ Open the address it shows, normally <http://localhost:5173>. Press `Ctrl + C` in
 ## Credits
 
 - **Icons**: [Font Awesome Free](https://fontawesome.com) by Fonticons, Inc., under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) licence. They were resized and recoloured. The two connecting lines (`link-…`) are not from Font Awesome.
+- **App icon**: made for Split. by its owner.
 - **Font**: [Inter](https://rsms.me/inter/) by The Inter Project Authors, under the SIL Open Font License 1.1.

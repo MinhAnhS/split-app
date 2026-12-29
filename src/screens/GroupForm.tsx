@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { ConfirmDialog } from '../components/Dialog';
 import { Header, SaveActions } from '../components/Header';
 import { Icon } from '../components/Icon';
@@ -11,6 +11,9 @@ import type { Expense, Group, Person } from '../lib/types';
 import { goBack, navigate, useLeaveGuard } from '../navigation';
 
 const tidy = (name: string) => name.trim().replace(/\s+/g, ' ');
+
+/** The same text for the same people, whether an empty payment info is '' or missing. */
+const textOf = (people: Person[]) => JSON.stringify(people.map((p) => [p.id, p.name, p.payment ?? '']));
 
 function hasSameName(people: Person[]) {
   const names = people.map((p) => tidy(p.name).toLowerCase()).filter(Boolean);
@@ -32,28 +35,38 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
   const [id] = useState(() => group?.id ?? newId());
   const [name, setName] = useState(group?.name ?? '');
   const [people, setPeople] = useState<Person[]>(group?.people ?? []);
-  /** Text in the "Add more" row, or null while that row is just a button. */
-  const [adding, setAdding] = useState<string | null>(null);
-  /** The person whose name is being typed right now. */
-  const [renaming, setRenaming] = useState<string | null>(null);
+  /** The person added last, who gets the cursor. */
+  const [added, setAdded] = useState('');
+  /** The person whose name or payment info is being typed right now. */
+  const [editing, setEditing] = useState<string | null>(null);
   const [asking, setAsking] = useState<'leave' | 'logs' | 'delete' | 'conflict' | null>(null);
   const [failed, setFailed] = useState('');
   const [busy, setBusy] = useState(false);
-  const addInput = useRef<HTMLInputElement>(null);
 
   const locked = peopleWithExpenses(expenses);
-  const everyone = adding !== null && tidy(adding) ? [...people, { id: newId(), name: adding }] : people;
-  const dirty =
-    name !== (base?.name ?? '') || JSON.stringify(everyone) !== JSON.stringify(base?.people ?? []);
+  const isNew = (person: Person) => !base?.people.some((p) => p.id === person.id);
+  const isEmpty = (person: Person) => isNew(person) && !tidy(person.name) && !tidy(person.payment ?? '');
+  /** Added rows that are still empty do not count and are not saved. */
+  const everyone = people.filter((p) => !isEmpty(p));
+  const dirty = name !== (base?.name ?? '') || textOf(everyone) !== textOf(base?.people ?? []);
 
   const canSave =
     tidy(name) !== '' && everyone.length >= 2 && everyone.every((p) => tidy(p.name)) && !hasSameName(everyone);
-  // Waits until a name is finished, because "An" may still become "Anna".
-  const sameName = hasSameName(people.filter((p) => p.id !== renaming));
+  // These wait until a row is finished, because "An" may still become "Anna".
+  const finished = everyone.filter((p) => p.id !== editing);
+  const sameName = hasSameName(finished);
+  const noName = finished.some((p) => !tidy(p.name));
 
-  function commitAdding(keepOpen: boolean) {
-    if (adding !== null && tidy(adding)) setPeople(everyone);
-    setAdding(keepOpen ? '' : null);
+  const edit = (id: string, change: Partial<Person>) =>
+    setPeople(people.map((p) => (p.id === id ? { ...p, ...change } : p)));
+
+  /** Adds an empty row, or goes to the one that is already there. */
+  function addPerson() {
+    const empty = people.find(isEmpty);
+    if (empty) return document.getElementById(`name-${empty.id}`)?.focus();
+    const person = { id: newId(), name: '' };
+    setPeople([...people, person]);
+    setAdded(person.id);
   }
 
   /** Starts again from what is saved now. */
@@ -62,8 +75,7 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
     setFailed('');
     setName(group?.name ?? '');
     setPeople(group?.people ?? []);
-    setAdding(null);
-    setRenaming(null);
+    setEditing(null);
     setAsking(null);
   }
 
@@ -75,7 +87,6 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
     if (busy) return;
     setAsking(null);
     setFailed('');
-    commitAdding(false);
     if (!canSave) return;
     setBusy(true);
     const now = new Date().toISOString();
@@ -85,7 +96,10 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
       updatedAt: now,
       version: basedOn,
       name: tidy(name),
-      people: everyone.map((p) => ({ ...p, name: tidy(p.name) })),
+      people: everyone.map((p) => {
+        const payment = tidy(p.payment ?? '');
+        return { id: p.id, name: tidy(p.name), ...(payment && { payment }) };
+      }),
     };
     try {
       await store.saveGroup(next);
@@ -158,24 +172,50 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
           </div>
           <ul className="people__list">
             {people.map((person) => (
-              <li key={person.id} className="person-row">
-                <input
-                  aria-label="Name"
-                  placeholder="Name"
-                  value={person.name}
-                  maxLength={40}
-                  autoComplete="off"
-                  onChange={(e) =>
-                    setPeople(people.map((p) => (p.id === person.id ? { ...p, name: e.target.value } : p)))
-                  }
-                  onFocus={() => setRenaming(person.id)}
-                  onBlur={() => setRenaming(null)}
-                />
+              <li
+                key={person.id}
+                className="person-row"
+                onFocus={() => setEditing(person.id)}
+                onBlur={() => setEditing(null)}
+                onKeyDown={(e) => {
+                  // Enter on the last new person goes on to the next one.
+                  if (e.key !== 'Enter' || e.nativeEvent.isComposing || !(e.target instanceof HTMLInputElement)) return;
+                  if (person === people.at(-1) && isNew(person) && tidy(person.name)) addPerson();
+                  else e.target.blur();
+                }}
+              >
+                <label className="person-row__name">
+                  <Icon name="user-14" />
+                  <input
+                    id={`name-${person.id}`}
+                    autoFocus={person.id === added}
+                    aria-label="Name"
+                    placeholder="name"
+                    value={person.name}
+                    maxLength={40}
+                    autoComplete="off"
+                    onChange={(e) => edit(person.id, { name: e.target.value })}
+                  />
+                </label>
+                <label className="person-row__payment">
+                  <Icon name="payment-14" />
+                  <input
+                    aria-label={`Payment info of ${tidy(person.name) || 'this person'} (optional)`}
+                    placeholder="payment info (optional)"
+                    value={person.payment ?? ''}
+                    maxLength={60}
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    onChange={(e) => edit(person.id, { payment: e.target.value })}
+                  />
+                </label>
                 {!locked.has(person.id) && (
                   <button
                     type="button"
                     className="icon-button"
-                    aria-label={`Remove ${person.name}`}
+                    aria-label={`Remove ${tidy(person.name) || 'this person'}`}
                     onClick={() => setPeople(people.filter((p) => p.id !== person.id))}
                   >
                     <Icon name="trash-20" />
@@ -184,34 +224,14 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
               </li>
             ))}
             <li>
-              {adding === null ? (
-                <button type="button" className="person-row person-row--add" onClick={() => setAdding('')}>
-                  Add more
-                  <Icon name="plus-20" />
-                </button>
-              ) : (
-                <div className="person-row person-row--add">
-                  <input
-                    ref={addInput}
-                    autoFocus
-                    aria-label="Name of the new person"
-                    placeholder="Name"
-                    value={adding}
-                    maxLength={40}
-                    autoComplete="off"
-                    enterKeyHint="next"
-                    onChange={(e) => setAdding(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) commitAdding(tidy(adding) !== '');
-                      if (e.key === 'Escape') setAdding(null);
-                    }}
-                    onBlur={() => commitAdding(false)}
-                  />
-                </div>
-              )}
+              <button type="button" className="person-row person-row--add" onClick={addPerson}>
+                Add more
+                <Icon name="plus-20" />
+              </button>
             </li>
           </ul>
           {everyone.length < 2 && <p className="group-form__note people__message">*A group needs at least two people</p>}
+          {noName && <p className="group-form__note people__message">*Everyone needs a name</p>}
           {sameName && (
             <p className="field__error people__message">
               Two people have the same name. Make them different so you can tell them apart.

@@ -16,6 +16,7 @@ export type IconName =
   | 'link-middle'
   | 'logs-24'
   | 'money-14'
+  | 'payment-14'
   | 'people-14'
   | 'plus-20'
   | 'plus-24'

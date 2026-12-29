@@ -2,7 +2,7 @@
 
 Written for the owner. No coding needed. You do this once.
 
-**This is done.** The project `split-909eb` was set up on 28 December 2026: free plan, Standard edition, stored in Europe (`eur3`). The steps are kept in case a new project is ever needed. Step 3 must be repeated whenever `firestore.rules` changes. Last published on 29 December 2026, for the logs.
+**This is done.** The project `split-909eb` was set up on 28 December 2026: free plan, Standard edition, stored in Europe (`eur3`). The steps are kept in case a new project is ever needed. Step 3 must be repeated whenever `firestore.rules` changes. Last published on 29 December 2026, for payment info (v1.4).
 
 Firebase is an online service from Google. It keeps the groups, so all friends see the same ones. The free plan ("Spark") is enough and asks for no payment card.
 
@@ -27,4 +27,4 @@ These two values are made to be public. Nobody needs your Google password, and y
 - **Free limits**: 50,000 reads and 20,000 saves a day. Opening the app uses one read per group, opening a Logs page uses one more, and every change uses two saves (the change and its log entry), a few reads to check it, and one read for each phone that has the app open. A group of friends stays far below this. If it is ever used up, the app shows "No connection" until the limit resets.
 - **No pausing**: Firebase's documentation mentions no pause for projects that are not used.
 - **There are no backups on the free plan.** What a friend deletes is gone.
-- **Anyone with the app's address can see and change everything.** That is the choice made in [decisions.md](decisions.md).
+- **Anyone with the app's address can see and change everything**, including payment info such as phone numbers. Tell friends this before they fill it in. That is the choice made in [decisions.md](decisions.md).

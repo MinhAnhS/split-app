@@ -24,6 +24,7 @@ All data in the frames is placeholder text. Names and sums there are not real an
 | Percentage: not enough, correct, too much | 3119:60237, 3119:60804, 3119:60960 |
 | Individual balances: all closed, two people open | 3132:62614, 3132:62695 |
 | Create group, three steps | 3119:61284, 3119:61393, 3119:61425 |
+| Payment info: group settings, balances (newest for the rows with people and for opened balances) | 3145:64998, 3145:65150 |
 | Group settings, and with changes | 3119:61530, 3119:61493 |
 | Delete group dialog | 3119:61697 |
 | Icons | 3118:59567 |
@@ -61,9 +62,17 @@ Line heights are written in whole pixels, as Figma shows them: 10/12, 12/15, 14/
 
 SVG files exported from Figma, in `src/assets/icons/`. All except the two `link-…` files are from **Font Awesome Free**, whose licence asks for a credit: it is the comment at the top of each file and a line in the README. Keep both, and add the comment again after a new export. The number in the name is the size. Each size is its own export because line thickness differs. The chevron points left in Figma and is rotated in code. To change an icon, export it again from Figma and replace the file.
 
+## App icon
+
+Made by the owner, supplied as a picture (not in Figma) and redrawn as shapes: `#666666` on a see-through background. The files are in `public/`:
+
+- `favicon.svg`: browser tabs. Cropped closer than the original, because tabs show it at 16px. On a dark browser it is `#DCDCDC`.
+- `favicon.png`: the same at 48px, for browsers that cannot show the first one.
+- `apple-touch-icon.png`: iPhone home screen, 180px, with the original space around it. It needs a solid background (white), because iPhones turn see-through parts black. The iPhone rounds the corners itself.
+
 ## Sizes
 
-Figma frames are 390px wide. Screen edge 16px; buttons and fields 40px high, the amount field 60px; corners 12px (fields and cards), 32px (header), 40px (dialogs and sheet), 100px (pills).
+Figma frames are 390px wide. Screen edge 16px; buttons and fields 40px high, the amount field and the rows with people 60px; corners 12px (fields and cards), 32px (header), 40px (dialogs and sheet), 100px (pills).
 
 **Top of every page**: Figma has a fixed 68px. The app uses 16px in a browser and 40px full screen, when opened from the home screen (`--top` in `tokens.css`; owner's decision). On phones where the status bar lies over the app, the space grows to the status bar plus 12px, so nothing sits behind the clock. The home page has 32px above the "Split." title in a browser, and the same space as other pages in full screen (owner's decision).
 
@@ -86,6 +95,8 @@ Speeds and curves are the `--slide` and `--ease-…` variables in `tokens.css`.
 
 - Amounts have a comma ("39,90"). The expense page in Figma has a point.
 - The texts in the discard dialogs were written for the app. Figma has a first draft for expenses, and no version for groups.
+- Long payment info in the balances moves to a second line, and the connecting line grows with it. Figma only shows short ones.
+- With several currencies, "Amount paid" and "Personal share" stand on two lines when they do not fit on one.
 - The texts in the logs were written for the app. Figma has sample text.
 - On narrow phones the time takes the room it needs and the name of the payer gets shorter, instead of two equal halves.
 - Creating a group starts with the title "New group" and no buttons, like a new expense. Figma only shows it filled in, with Discard and Save.
@@ -96,5 +107,5 @@ Speeds and curves are the `--slide` and `--ease-…` variables in `tokens.css`.
 - The total on the group page is labelled "Group total", not "Group total spending", so the amount fits beside it. (Owner's decision.)
 - With several currencies, the total on the group page grows to one line per currency.
 - Long names are cut with "…". Amounts are never cut.
-- States that Figma does not show were added in the same style: empty lists, field errors, "all settled", "no expense", empty logs, "*Older changes were not recorded", the grey "*A group needs at least two people", the switched-off Save button in the split sheet, and the "Select all" tick when only some people are chosen.
+- States that Figma does not show were added in the same style: empty lists, field errors, "all settled", "no expense", empty logs, "*Older changes were not recorded", the grey "*A group needs at least two people" and "*Everyone needs a name", the switched-off Save button in the split sheet, and the "Select all" tick when only some people are chosen.
 - A few text-sized boxes differ by less than 1px, because browsers and Figma round text widths differently.

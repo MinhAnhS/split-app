@@ -62,6 +62,18 @@ export const RELEASES: Release[] = [
       'Going back from an unfinished expense or group asks first, so you don’t lose what you filled in by accident.',
     ],
   },
+  {
+    version: '1.4',
+    date: '2026-12-29',
+    summary: 'See how to pay your friends back.',
+    changes: [
+      'Add payment info to each person in a group, such as a phone number for MobilePay or a Revolut name. You can also leave it empty.',
+      'When you owe someone, their payment info is right next to their name in the balances.',
+      'The balances now also show how much each person paid, next to their own share.',
+      'More space between the people in a group, so they are easier to tap.',
+      'Split. has its own icon, in the browser and on your home screen. To see it there, remove Split. from your home screen and add it again.',
+    ],
+  },
 ];
 
 export const CURRENT = RELEASES.at(-1)!;

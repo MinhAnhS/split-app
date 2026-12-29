@@ -22,7 +22,7 @@ Example: 10,00 € between three people gives 3,34 + 3,33 + 3,33.
 
 For each currency separately: **balance = what you paid − your shares**. Above zero you get money back; below zero you owe. All balances in a currency add up to zero.
 
-"…’s share in group" on the balances page is the sum of your shares, whoever paid. Everyone's amounts together equal the group total.
+The balances page shows both parts: "Amount paid" is everything you paid, for yourself and for others, and "Personal share" is the sum of your shares, whoever paid. In each currency, everyone's amounts paid together equal the group total, and so do the personal shares.
 
 ## 4. Who pays whom: the fewest payments
 

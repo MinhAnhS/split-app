@@ -526,16 +526,43 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px;
   width: 100%;
-  height: var(--control);
+  height: 60px;
   padding: 0 var(--edge);
   border-bottom: 1px solid var(--line);
+}
+
+.person-row__name,
+.person-row__payment {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  min-width: 0;
+}
+
+/* 140px on a 390px wide phone. */
+.person-row__name {
+  flex: 0 0 calc(100% * 140 / 358);
+}
+
+.person-row__payment {
+  flex: 1;
 }
 
 .person-row input {
   flex: 1;
   height: 100%;
+  text-overflow: ellipsis;
+}
+
+/* Easy to tap, without lying over the payment info. */
+.person-row > .icon-button {
+  place-items: center start;
+  width: 34px;
+  margin-left: -4px;
+  padding-left: 4px;
 }
 
 .person-row:focus-within {
@@ -544,10 +571,6 @@
 
 .person-row--add {
   color: var(--text-soft);
-}
-
-.person-row--add input {
-  color: var(--text);
 }
 
 .people__message {
@@ -683,16 +706,54 @@
   padding: 0 var(--edge);
 }
 
-.balance__details > .tree {
-  padding: 0 12px;
+.balance__details .tree__row {
+  gap: 4px;
 }
 
-.balance__share {
+/* The payment info moves to a line of its own when there is no room. It is never cut. */
+.tree__text > .debt {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  column-gap: 4px;
+  min-width: 0;
+}
+
+.debt__line {
+  display: flex;
+  max-width: 100%;
+}
+
+.debt__line > * {
+  flex: none;
+}
+
+.debt__line > .truncate {
+  white-space: pre;
+}
+
+.debt__payment {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* The line belongs to the second text, and is cut off when that text starts a new row. */
+.balance__sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  overflow: hidden;
   margin-bottom: 16px;
   color: var(--text-label);
   font-size: 12px;
   line-height: 15px;
   overflow-wrap: anywhere;
+}
+
+.balance__sums > p {
+  margin-left: -8.5px;
+  padding-left: 7.5px;
+  border-left: 1px solid var(--line);
 }
 
 .positive {

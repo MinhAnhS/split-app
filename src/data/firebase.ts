@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import { findChange, readEntry, type LogEntry } from '../lib/logs';
 import { isExpenseOf, isPeople, type GroupRecord } from './records';
+import type { Person } from '../lib/types';
 import type { Remote } from './sharedStore';
 import { StoreError, type FailReason } from './store';
 
@@ -19,6 +20,9 @@ import { StoreError, type FailReason } from './store';
  * How a group is stored: one document per group in the collection "groups", with its expenses
  * inside. Opening the app then costs one read per group, however many expenses there are.
  * Each expense is stored as text (JSON), because Firestore would otherwise index every number in it.
+ *
+ * Payment info is stored beside the people, not in them: versions before v1.4 write the whole list
+ * of people with every save, and would erase it.
  *
  * The logs of a group are a second document with the same id, in the collection "logs". It is only
  * read when someone opens them. Each entry has the group's `revision` as its key.
@@ -31,10 +35,14 @@ const time = (value: unknown) => (value instanceof Timestamp ? value.toDate() : 
 /** Reads a document. Leaves out anything that is not correct, so one bad entry cannot break the app. */
 export function fromDocument(id: string, data: DocumentData): GroupRecord | null {
   if (typeof data.name !== 'string' || !isPeople(data.people)) return null;
+  const payments = (data.payments ?? {}) as Record<string, unknown>;
   const group = {
     id,
     name: data.name,
-    people: data.people.map((p) => ({ id: p.id, name: p.name })),
+    people: data.people.map(({ id, name }): Person => {
+      const payment = payments[id];
+      return { id, name, ...(typeof payment === 'string' && payment && { payment }) };
+    }),
     createdAt: time(data.createdAt),
     updatedAt: time(data.updatedAt),
     version: Number(data.version) || 1,
@@ -49,6 +57,15 @@ export function fromDocument(id: string, data: DocumentData): GroupRecord | null
   });
   expenses.sort((a, b) => (a.id < b.id ? -1 : 1));
   return { group, expenses, revision: Number(data.revision) || 1 };
+}
+
+/** The people of a group, as stored. `payments` maps the id of a person to their payment info. */
+export function peopleFields(people: Person[]) {
+  const payments = people.flatMap((p) => (p.payment ? [[p.id, p.payment] as const] : []));
+  return {
+    people: people.map(({ id, name }) => ({ id, name })),
+    payments: payments.length ? Object.fromEntries(payments) : null,
+  };
 }
 
 /** The entries of a logs document, newest first. */
@@ -117,15 +134,16 @@ export function connectFirebase(config: { apiKey: string; projectId: string }): 
         const stored = await transaction.get(ref);
         const before = stored.exists() ? (fromDocument(groupId, stored.data()) ?? undefined) : undefined;
         const after = change(before);
-        const { name, people, version } = after.group;
+        const { name, version } = after.group;
+        const { people, payments } = peopleFields(after.group.people);
         const fields = { name, people, version, revision: after.revision, updatedAt: serverTimestamp() };
         if (!before) {
-          transaction.set(ref, { ...fields, createdAt: serverTimestamp(), expenses: {} });
+          transaction.set(ref, { ...fields, createdAt: serverTimestamp(), expenses: {}, ...(payments && { payments }) });
         } else {
           const expenses = Object.entries(changedExpenses(before, after)).map(
             ([id, text]) => [`expenses.${id}`, text ?? deleteField()] as const,
           );
-          transaction.update(ref, { ...fields, ...Object.fromEntries(expenses) });
+          transaction.update(ref, { ...fields, payments: payments ?? deleteField(), ...Object.fromEntries(expenses) });
         }
         const changed = findChange(before, after);
         if (changed) {

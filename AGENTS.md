@@ -72,6 +72,7 @@ src/
     screens.css       Per screen
     layout.css        Tablet and very small phones
   assets/icons/       SVG files exported from Figma, with the Font Awesome credit added
+public/               App icon: browser tab (favicon) and iPhone home screen. Linked in index.html
 firebase/
   firestore.rules     Access rules. The owner pastes them into the Firebase console
 ```
@@ -80,12 +81,12 @@ firebase/
 
 The exact shapes are in `src/lib/types.ts`.
 
-- A **group** has a name and a list of people. People exist only inside their group.
+- A **group** has a name and a list of people. People exist only inside their group. A person has a name and, if filled in, `payment`: free text that says how to pay them back.
 - An **expense** stores both `split` (what the user chose, so the form can reopen as it was) and `shares` (the final amount per person). `shares` always adds up to `amount`. Balances use `shares` only.
 - Shares are recalculated only when the amount, currency or split changes. Editing a title never moves a cent.
 - `date` is the local date and time as typed (`YYYY-MM-DDTHH:mm`), without a time zone. `createdAt` and `updatedAt` are ISO timestamps.
 - Saving or deleting an expense also moves the group's `updatedAt`, which orders the home screen.
-- A **log entry** says what one save changed. It keeps facts (before and after), not a sentence, so better wording in `lib/logs.ts` also improves old entries. People are kept by name. When you add a field to a group or expense, add it to `Facts` and the texts there, or changes to it are not listed.
+- A **log entry** says what one save changed. It keeps facts (before and after), not a sentence, so better wording in `lib/logs.ts` also improves old entries. People are kept by name. When you add a field to a group or expense, add it to `Facts` and the texts there, or changes to it are not listed. Payment info is the exception: the logs say that it changed, never what it is, because logs cannot be erased.
 - `version` goes up with every change and is used to notice conflicts. 0 means new. An expense does not change its group's version.
 
 `localStorage` keys: `split-app/v1` holds all groups, expenses and logs of the browser-only version. `split-app/shared/v2` is the device's copy of the shared data.
@@ -94,7 +95,8 @@ The exact shapes are in `src/lib/types.ts`.
 
 Setup steps for the owner: [docs/firebase-setup.md](docs/firebase-setup.md). Supabase was built first and then replaced, because its free projects pause after a week without use.
 
-- **Storage**: one Firestore document per group, `groups/<id>`, with fields `name`, `people`, `version`, `revision`, `createdAt`, `updatedAt` and `expenses`. `expenses` maps each expense id to the expense as JSON text. Opening the app then costs one read per group, and Firestore does not index every number.
+- **Storage**: one Firestore document per group, `groups/<id>`, with fields `name`, `people`, `payments` (only if someone filled it in), `version`, `revision`, `createdAt`, `updatedAt` and `expenses`. `expenses` maps each expense id to the expense as JSON text. Opening the app then costs one read per group, and Firestore does not index every number.
+- **Payment info** is kept in `payments`, person id → text, and joined with the people when reading. It is not inside `people`, because versions before v1.4 write that whole list with every save and would erase it. For the same reason, give new facts about a person their own field. The access rules list every field a group may have, so a new one is refused until they are changed and published.
 - **Logs**: a second document per group, `logs/<same id>`, with one field `entries`: the group's `revision` → `{ at, text }`, where `text` is the entry as JSON and `at` the time of the server. It is written in the same transaction as the change, so neither is saved without the other, and deleted with the group. It is only read while a Logs page is open, and there is no copy on the device. The access rules let entries be added but never changed or removed. There is no login, so an entry cannot say who made the change. Versions before v1.3 save without an entry, so a phone that still has one open leaves gaps. The rules accept that on purpose.
 - **Limit**: a document holds 1 MiB, roughly 1,000 expenses or more in one group, and about 4,000 log entries. If that is ever reached, start a second document per group.
 - **Changes** run in a Firestore transaction, using the functions in `records.ts`. If someone else saved in between, Firestore runs the function again on the newest data. The browser-only store uses the same functions.
@@ -111,7 +113,7 @@ Setup steps for the owner: [docs/firebase-setup.md](docs/firebase-setup.md). Sup
 
 The first page shows the current version and its date. Tapping it opens the changelog, for the people using the app. Both come from `src/changelog.ts`, the only place with a version number.
 
-- **One entry per upload to `main`.** v1.0 and v1.1 are live since 28 December 2026, v1.2 since 29 December 2026. Never change an entry that is live, except to correct a mistake.
+- **One entry per upload to `main`.** v1.0 and v1.1 are live since 28 December 2026, v1.2 and v1.3 since 29 December 2026. Never change an entry that is live, except to correct a mistake.
 - **While working**: add each change people will notice to the entry that is not live yet. If the last entry is already live, start a new one. Check on the live site, or with `git fetch` and `git log origin/main`.
 - **Number**: count the second number up (1.2, 1.3, … 1.10). The first number changes only when the owner says so.
 - **Date**: the day it goes live. Set it again right before the last commit, because work often takes longer than a day.
@@ -140,3 +142,4 @@ Steps, setup on a new computer and what to do when it fails: [docs/github-setup.
 - **Dialogs and the split sheet** use the native `<dialog>` element through `components/Dialog.tsx`. To animate closing, set `closing`, style `.is-closing`, and remove the component in `onClosed`; removing it directly skips the animation.
 - **Pickers**: currency, payer and date are native controls laid invisibly over the styled boxes, so every phone shows its own picker.
 - **iPhone zoom**: Safari zooms into fields with text under 16px. The design uses 14px, so `main.tsx` turns this off on iPhone and iPad only.
+- **iPhone links**: Safari turns phone numbers into blue links. `format-detection` in `index.html` stops that, so payment info looks as designed.

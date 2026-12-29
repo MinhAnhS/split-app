@@ -117,9 +117,10 @@ describe('simplifyDebts', () => {
   });
 });
 
-it('counts what everyone spent as their own share, not what they paid', () => {
+it('keeps what everyone paid apart from their own share', () => {
   const [eur] = computeBalances([expense('a', 5000, ['a', 'b', 'c', 'd', 'e']), expense('b', 600, ['a', 'b'])]);
   expect(eur!.spent).toEqual({ a: 1300, b: 1300, c: 1000, d: 1000, e: 1000 });
+  expect(eur!.paid).toEqual({ a: 5000, b: 600 });
   expect(eur!.net).toMatchObject({ a: 3700, b: -700 });
 });
 

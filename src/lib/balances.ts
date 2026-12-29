@@ -14,7 +14,9 @@ export interface CurrencyBalances {
   total: number;
   /** Each person's own part of the expenses, whoever paid. Adds up to `total`. */
   spent: Record<string, number>;
-  /** Paid minus own share. Above zero gets money back, below zero owes. */
+  /** What each person paid, for themselves and for others. Adds up to `total`. */
+  paid: Record<string, number>;
+  /** `paid` minus `spent`. Above zero gets money back, below zero owes. */
   net: Record<string, number>;
   /** The fewest payments that clear every balance. */
   debts: Debt[];
@@ -128,17 +130,19 @@ export function computeBalances(expenses: Expense[]): CurrencyBalances[] {
     const own = expenses.filter((e) => e.currency === currency);
     if (!own.length) return [];
     const spent: Record<string, number> = {};
+    const paid: Record<string, number> = {};
     const net: Record<string, number> = {};
     let total = 0;
     for (const expense of own) {
       total += expense.amount;
+      paid[expense.paidBy] = (paid[expense.paidBy] ?? 0) + expense.amount;
       net[expense.paidBy] = (net[expense.paidBy] ?? 0) + expense.amount;
       for (const [person, share] of Object.entries(expense.shares)) {
         spent[person] = (spent[person] ?? 0) + share;
         net[person] = (net[person] ?? 0) - share;
       }
     }
-    return [{ currency, total, spent, net, debts: simplifyDebts(net) }];
+    return [{ currency, total, spent, paid, net, debts: simplifyDebts(net) }];
   });
 }
 

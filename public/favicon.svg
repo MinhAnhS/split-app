@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="292 292 1416 1416">
+  <!-- Lighter on dark browser tabs, where the grey would hardly show. -->
+  <style>
+    g { fill: #666; }
+    @media (prefers-color-scheme: dark) { g { fill: #dcdcdc; } }
+  </style>
+  <g>
+    <rect x="356.8" y="356.8" width="1286.2" height="410" rx="205" />
+    <rect x="356.8" y="842.6" width="410" height="800" rx="205" />
+    <circle cx="1049.2" cy="1437.6" r="205" />
+  </g>
+</svg>
