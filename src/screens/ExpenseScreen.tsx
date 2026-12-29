@@ -10,7 +10,7 @@ import { newId } from '../lib/id';
 import { amountToInput, CURRENCIES, CURRENCY_CODES, formatMoney, formatPercent, parseMoney, type CurrencyCode } from '../lib/money';
 import { computeShares, includedPeople, isSplitComplete, splitProgress } from '../lib/split';
 import type { Expense, Group, Split } from '../lib/types';
-import { goBack, useLeaveGuard } from '../navigation';
+import { goBack, navigate, useLeaveGuard } from '../navigation';
 import { SplitSheet } from './SplitSheet';
 
 interface Draft {
@@ -60,7 +60,7 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
   const [typed, setDraft] = useState(initial);
   const [id] = useState(() => expense?.id ?? newId());
   const [splitting, setSplitting] = useState(false);
-  const [asking, setAsking] = useState<'leave' | 'delete' | 'conflict' | null>(null);
+  const [asking, setAsking] = useState<'leave' | 'logs' | 'delete' | 'conflict' | null>(null);
   const [typingAmount, setTypingAmount] = useState(false);
   const [failed, setFailed] = useState('');
   const [busy, setBusy] = useState(false);
@@ -98,8 +98,8 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
   // Only what is typed can be wrong. An empty field shows its grey hint, and Save stays away until it is filled in.
   const amountError = draft.amount.trim() && !(amount > 0) && !typingAmount ? 'This amount is not valid.' : '';
   const canSave = draft.title.trim() !== '' && draft.paidBy !== '' && hasSplit && !splitError;
-  // A new expense shows who owes what once that is known, or what is wrong with the split.
-  const showBreakdown = expense || splitError || (hasSplit && draft.paidBy);
+  // Who owes what is shown once that is known, or else what is wrong with the split.
+  const showShares = hasSplit && draft.paidBy !== '' && !splitError;
 
   function splitMessage() {
     const { used, target } = splitProgress(draft.split, amount);
@@ -118,7 +118,7 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
   }
 
   /** `basedOn` is the version these changes replace. */
-  async function save(basedOn = base.expense?.version ?? 0) {
+  async function save(basedOn = base.expense?.version ?? 0, then = () => goBack(parent)) {
     if (busy) return;
     setAsking(null);
     setFailed('');
@@ -145,7 +145,7 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
       else setFailed(FAIL_TEXT[reason]);
       return;
     }
-    goBack(parent);
+    then();
   }
 
   async function remove() {
@@ -167,10 +167,12 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
     reload();
   }
 
-  // While something is missing or wrong there is nothing to save, so going back leaves without asking.
-  const askFirst = dirty && canSave;
-  const leave = () => (busy ? undefined : askFirst ? setAsking('leave') : goBack(parent));
-  useLeaveGuard(askFirst || busy, () => {
+  const leave = () => (busy ? undefined : dirty ? setAsking('leave') : goBack(parent));
+  const openLogs = () => navigate(`${parent}/e/${id}/logs`);
+  /** Where the question about unsaved changes leads to. */
+  const goOn = asking === 'logs' ? openLogs : () => goBack(parent);
+  const leaving = asking === 'leave' || asking === 'logs';
+  useLeaveGuard(dirty || busy, () => {
     setSplitting(false);
     if (!busy) setAsking('leave');
   });
@@ -207,6 +209,7 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
       <main className="content form">
         <div className="field">
           <label className="field__label" htmlFor="title">
+            <Icon name="receipt-14" />
             Expense info
           </label>
           <div className="box">
@@ -221,72 +224,23 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
           </div>
         </div>
 
-        <div className="field">
-          <label className="field__label" htmlFor="amount">
-            Amount
-          </label>
-          <div className="field__row">
-            <div className="box box--hug">
-              {draft.currency}
+        <div className="form__pair">
+          <div className="field">
+            <span className="field__label">
+              <Icon name="user-14" />
+              Paid by
+            </span>
+            <div className="box">
+              <span className={`box__value truncate ${draft.paidBy ? '' : 'box__value--empty'}`}>
+                {nameOf(draft.paidBy) || 'choose'}
+              </span>
               <Icon name="chevron-16" turn="down" />
               <select
                 className="box__native"
-                aria-label="Currency"
-                value={draft.currency}
-                onChange={(e) => changeCurrency(e.target.value as CurrencyCode)}
+                aria-label="Paid by"
+                value={draft.paidBy}
+                onChange={(e) => update({ paidBy: e.target.value })}
               >
-                {CURRENCY_CODES.map((code) => (
-                  <option key={code} value={code}>
-                    {code} {CURRENCIES[code].symbol}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className={`box ${amountError ? 'box--error' : ''}`}>
-              <input
-                id="amount"
-                inputMode="decimal"
-                autoComplete="off"
-                placeholder={amountToInput(0, draft.currency)}
-                value={draft.amount}
-                onChange={(e) => update({ amount: e.target.value })}
-                onFocus={() => setTypingAmount(true)}
-                onBlur={() => setTypingAmount(false)}
-              />
-            </div>
-          </div>
-          {amountError && <p className="field__error">{amountError}</p>}
-        </div>
-
-        <div className="field">
-          <span className="field__label">Time</span>
-          <div className="box">
-            <span className="box__value truncate">{formatFull(draft.date)}</span>
-            <Icon name="calendar-16" />
-            <input
-              type="datetime-local"
-              className="box__native"
-              aria-label="Time"
-              value={draft.date}
-              onChange={(e) => e.target.value && update({ date: e.target.value.slice(0, 16) })}
-              onClick={(e) => {
-                try {
-                  e.currentTarget.showPicker();
-                } catch {
-                  // Older browsers open the picker by themselves.
-                }
-              }}
-            />
-          </div>
-        </div>
-
-        <div className="form__pair">
-          <div className="field">
-            <span className="field__label">Paid by</span>
-            <div className="box">
-              <span className={`box__value truncate ${draft.paidBy ? '' : 'box__value--empty'}`}>{nameOf(draft.paidBy) || 'choose'}</span>
-              <Icon name="chevron-16" turn="down" />
-              <select className="box__native" aria-label="Paid by" value={draft.paidBy} onChange={(e) => update({ paidBy: e.target.value })}>
                 {/* Without this, the first person would look chosen already and could not be picked. */}
                 {!draft.paidBy && (
                   <option value="" disabled hidden>
@@ -302,56 +256,117 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
             </div>
           </div>
           <div className="field">
-            <span className="field__label">Split with</span>
-            <button type="button" className="box" onClick={() => setSplitting(true)}>
-              <span className={`box__value truncate ${included.length ? '' : 'box__value--empty'}`}>
-                {included.length ? countPeople(included.length) : 'choose'}
-              </span>
-              <Icon name="people-16" />
-            </button>
+            <span className="field__label">
+              <Icon name="calendar-14" />
+              Time
+            </span>
+            <div className="box">
+              <span className="box__value truncate">{formatFull(draft.date)}</span>
+              <input
+                type="datetime-local"
+                className="box__native"
+                aria-label="Time"
+                value={draft.date}
+                onChange={(e) => e.target.value && update({ date: e.target.value.slice(0, 16) })}
+                onClick={(e) => {
+                  try {
+                    e.currentTarget.showPicker();
+                  } catch {
+                    // Older browsers open the picker by themselves.
+                  }
+                }}
+              />
+            </div>
           </div>
         </div>
 
-        {showBreakdown && (
-          <section className="breakdown">
-            <div className="breakdown__head">
-              <h2 className="tree__text">
-                <span className="truncate">{nameOf(draft.paidBy)}</span>
-                <span>
-                  {draft.paidBy ? ' paid ' : 'Paid '}
-                  {money(amount)}
-                </span>
-              </h2>
-              <button type="button" className="icon-button" aria-label="Split options" onClick={() => setSplitting(true)}>
-                <Icon name="edit-20" />
-              </button>
+        <div className="field">
+          <label className="field__label" htmlFor="amount">
+            <Icon name="money-14" />
+            Amount
+          </label>
+          <div className={`box amount ${amountError ? 'box--error' : ''}`}>
+            <input
+              id="amount"
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder={amountToInput(0, draft.currency)}
+              value={draft.amount}
+              onChange={(e) => update({ amount: e.target.value })}
+              onFocus={() => setTypingAmount(true)}
+              onBlur={() => setTypingAmount(false)}
+            />
+            <div className="amount__currency">
+              {draft.currency}
+              <Icon name="chevron-16" turn="down" />
+              <select
+                className="box__native"
+                aria-label="Currency"
+                value={draft.currency}
+                onChange={(e) => changeCurrency(e.target.value as CurrencyCode)}
+              >
+                {CURRENCY_CODES.map((code) => (
+                  <option key={code} value={code}>
+                    {code} {CURRENCIES[code].symbol}
+                  </option>
+                ))}
+              </select>
             </div>
-            {splitError ? (
-              <button type="button" className="field__error breakdown__error" onClick={() => setSplitting(true)}>
-                {splitError}
-              </button>
-            ) : (
-              <Tree
-                rows={included.map((personId) => ({
-                  key: personId,
-                  content: (
-                    <>
-                      <strong className="truncate">{nameOf(personId)}</strong>
-                      <span>
-                        {personId === draft.paidBy ? '’s share ' : ' owes '}
-                        {money(shares?.[personId] ?? 0)}
-                      </span>
-                    </>
-                  ),
-                }))}
-              />
+          </div>
+          {amountError && <p className="field__error">{amountError}</p>}
+        </div>
+
+        <section className="field">
+          <h2 className="field__label">
+            <Icon name="people-14" />
+            Split with
+          </h2>
+          <div className="shared-by">
+            <button
+              type="button"
+              className={`shared-by__head ${included.length ? 'shared-by__head--chosen' : ''}`}
+              aria-label={`Split with: ${included.length ? countPeople(included.length) : 'choose'}`}
+              onClick={() => setSplitting(true)}
+            >
+              <span className="truncate">{included.length ? countPeople(included.length) : 'choose'}</span>
+              <Icon name="edit-20" />
+            </button>
+            {splitError && <p className="shared-by__details field__error">{splitError}</p>}
+            {showShares && (
+              <div className="shared-by__details">
+                <Tree
+                  rows={included.map((personId) => ({
+                    key: personId,
+                    content: (
+                      <>
+                        <strong className="truncate">{nameOf(personId)}</strong>
+                        <span>
+                          {personId === draft.paidBy ? '’s share ' : ' owes '}
+                          {money(shares?.[personId] ?? 0)}
+                        </span>
+                      </>
+                    ),
+                  }))}
+                />
+              </div>
             )}
-          </section>
-        )}
+          </div>
+        </section>
         {failed && (
           <p className="field__error" role="alert">
             {failed}
           </p>
+        )}
+        {expense && (
+          <button
+            type="button"
+            className="pill pill--outline form__logs"
+            disabled={busy}
+            onClick={() => (dirty ? setAsking('logs') : openLogs())}
+          >
+            <Icon name="logs-24" />
+            Logs
+          </button>
         )}
       </main>
 
@@ -365,14 +380,28 @@ export function ExpenseScreen({ group, expenses, expense }: { group: Group; expe
           onClosed={() => setSplitting(false)}
         />
       )}
-      {asking === 'leave' && (
+      {leaving && !canSave && (
+        <ConfirmDialog
+          title={expense ? 'Discard changes?' : 'Discard expense?'}
+          tone="neutral"
+          confirmLabel={expense ? 'Discard changes' : 'Discard expense'}
+          cancelLabel="Go back"
+          onConfirm={goOn}
+          onCancel={() => setAsking(null)}
+        >
+          {expense
+            ? 'Some details are missing or don’t add up, so your changes can’t be saved. If you leave now, they will be lost.'
+            : 'This expense is not complete yet, so it can’t be saved. If you leave now, what you filled in will be lost.'}
+        </ConfirmDialog>
+      )}
+      {leaving && canSave && (
         <ConfirmDialog
           title={expense ? 'Save changes?' : 'Save expense?'}
           tone="primary"
           confirmLabel={expense ? 'Save changes' : 'Save new expense'}
           cancelLabel={expense ? 'Discard changes' : 'Discard expense'}
-          onConfirm={() => save()}
-          onCancel={() => goBack(parent)}
+          onConfirm={() => save(undefined, goOn)}
+          onCancel={goOn}
           onDismiss={() => setAsking(null)}
         >
           {expense ? 'You have made changes to this expense. Save it?' : 'Do you want to save this new expense?'}

@@ -7,6 +7,7 @@ import { Changelog } from './screens/Changelog';
 import { CreateGroup, GroupSettings } from './screens/GroupForm';
 import { GroupPage } from './screens/GroupPage';
 import { Home } from './screens/Home';
+import { Logs } from './screens/Logs';
 
 /**
  * /                    Home
@@ -14,9 +15,11 @@ import { Home } from './screens/Home';
  * /new                 Create group
  * /g/:group            Group page
  * /g/:group/settings   Group settings
+ * /g/:group/logs       Everything that changed in the group
  * /g/:group/balances   Individual balances
  * /g/:group/new        New expense
  * /g/:group/e/:expense Expense
+ * /g/:group/e/:expense/logs  Everything that changed in the expense
  */
 export function App() {
   const status = useStatus();
@@ -33,16 +36,16 @@ export function App() {
 }
 
 function Screen() {
-  const [, first, groupId, page, expenseId] = usePath().split('/');
+  const [, first, groupId, page, expenseId, part] = usePath().split('/');
   if (first === 'new') return <CreateGroup />;
   if (first === 'changelog') return <Changelog />;
   if (first === 'g' && groupId) {
-    return <GroupRoute key={groupId} groupId={groupId} page={page} expenseId={expenseId} />;
+    return <GroupRoute key={groupId} groupId={groupId} page={page} expenseId={expenseId} part={part} />;
   }
   return <Home />;
 }
 
-function GroupRoute(props: { groupId: string; page?: string; expenseId?: string }) {
+function GroupRoute(props: { groupId: string; page?: string; expenseId?: string; part?: string }) {
   const found = useGroup(props.groupId);
   const loading = useStatus() === 'loading';
   const expense = found?.expenses.find((e) => e.id === props.expenseId);
@@ -56,11 +59,14 @@ function GroupRoute(props: { groupId: string; page?: string; expenseId?: string 
   switch (props.page) {
     case 'settings':
       return <GroupSettings {...found} />;
+    case 'logs':
+      return <Logs group={found.group} />;
     case 'balances':
       return <Balances {...found} />;
     case 'new':
       return <ExpenseScreen {...found} />;
     case 'e':
+      if (props.part === 'logs') return <Logs group={found.group} expense={expense} />;
       return <ExpenseScreen key={expense!.id} {...found} expense={expense} />;
     default:
       return <GroupPage {...found} />;

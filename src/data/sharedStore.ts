@@ -1,3 +1,4 @@
+import type { LogEntry } from '../lib/logs';
 import type { Expense, Group } from '../lib/types';
 import { dropExpense, putExpense, putGroup, type Change, type GroupRecord } from './records';
 import { StoreError, type Data, type Status, type Store } from './store';
@@ -12,8 +13,12 @@ export interface Remote {
   /**
    * Changes one group, or deletes it if `change` is null. Nobody else's save can come in between.
    * Resolves with what was stored. Rejects with a StoreError, also when there is no connection.
+   * What changed (`findChange`) is added to the group's logs in the same step, so neither can be
+   * saved without the other. Deleting a group deletes its logs.
    */
   change(groupId: string, change: Change | null): Promise<GroupRecord | null>;
+  /** See `Store`. */
+  watchLogs(groupId: string, onLogs: (logs: LogEntry[] | null) => void): () => void;
 }
 
 const KEY = 'split-app/shared/v2';
@@ -115,5 +120,6 @@ export function createSharedStore(remote: Remote, storage: Storage = window.loca
       const expense = data.expenses.find((e) => e.id === id);
       if (expense) await change(expense.groupId, dropExpense(id));
     },
+    watchLogs: (groupId, onLogs) => remote.watchLogs(groupId, onLogs),
   };
 }

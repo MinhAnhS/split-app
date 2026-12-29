@@ -64,7 +64,8 @@ export function Modal(props: ModalProps) {
 interface ConfirmProps {
   title: string;
   children: ReactNode;
-  tone: 'primary' | 'danger';
+  /** Colour of the first button. */
+  tone: 'primary' | 'danger' | 'neutral';
   confirmLabel: string;
   cancelLabel: string;
   onConfirm: () => void;

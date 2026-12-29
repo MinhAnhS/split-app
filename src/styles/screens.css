@@ -243,27 +243,85 @@
 
 .form__pair {
   display: flex;
-  gap: 16px;
-}
-
-.breakdown {
-  display: flex;
-  flex-direction: column;
   gap: 12px;
-  margin-top: 8px;
-  padding: 20px;
-  border-radius: var(--radius-field);
-  background: var(--surface);
 }
 
-.breakdown__head {
+/* On narrow phones the name of the payer is cut, never the time. */
+.form__pair > :last-child {
+  min-width: max-content;
+}
+
+.form__logs {
+  margin: 24px auto 0;
+}
+
+.amount {
+  gap: 16px;
+  height: 60px;
+  padding: 0 15px;
+}
+
+.amount > input {
+  color: var(--gets-back);
+  font-size: 28px;
+  line-height: 34px;
+}
+
+.amount.box--error > input {
+  color: var(--danger);
+}
+
+.amount__currency {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: var(--control);
+  color: var(--text-soft);
+}
+
+/* Who shares the expense. A tap anywhere in it opens the split options. */
+.shared-by {
+  position: relative;
+  padding: 20px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+}
+
+.shared-by__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--text-label);
-  font-size: 16px;
-  line-height: 19px;
+  gap: 8px;
+  width: 100%;
+  color: var(--text-soft);
+  text-align: left;
+}
+
+.shared-by__head::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+}
+
+.shared-by__head > .truncate {
+  flex: 1;
+}
+
+.shared-by__head--chosen {
+  color: var(--gets-back);
+  font-weight: 600;
+}
+
+.shared-by__details {
+  margin-top: 19px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.shared-by:has(.tree) {
+  padding-bottom: 16px;
 }
 
 /* ---------- Split options ---------- */
@@ -502,9 +560,62 @@
   line-height: 15px;
 }
 
-.group-form__delete {
-  width: 140px;
-  margin: auto auto calc(68px - 40px);
+.group-form__end {
+  display: flex;
+  gap: 16px;
+  margin: auto 0 calc(68px - 40px);
+}
+
+.group-form__end > * {
+  flex: 1;
+}
+
+/* ---------- Logs ---------- */
+.logs {
+  margin: 0 calc(-1 * var(--edge));
+}
+
+.log {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px var(--edge);
+  border-bottom: 1px solid var(--line);
+}
+
+.log__date {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 40px;
+  color: var(--text-label);
+  font-size: 10px;
+  line-height: 12px;
+  white-space: nowrap;
+}
+
+/* The line between date and text is as high as the text, and never lower than the date. */
+.log__text {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 26px;
+  margin-left: -0.5px;
+  padding-left: 11.5px;
+  border-left: 1px solid var(--line);
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+.logs__note {
+  padding: 16px 0;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 15px;
 }
 
 /* ---------- Balances ---------- */
@@ -590,8 +701,4 @@
 
 .negative {
   color: var(--owes);
-}
-
-.breakdown__error {
-  text-align: left;
 }

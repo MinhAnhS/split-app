@@ -11,9 +11,11 @@ All data in the frames is placeholder text. Names and sums there are not real an
 | Home | 3118:58961 |
 | Changelog | 3138:63323 |
 | Group page | 3118:59195 |
-| Expense, viewing | 3118:59277 |
-| Expense, editing | 3119:59843 |
-| New expense: empty, filled in | 3132:63077, 3134:63157 |
+| Expense, viewing | 3139:63880 |
+| New expense: empty, filled in (also for editing) | 3139:64017, 3139:64117 |
+| Discard changes and discard expense dialogs | 3139:64291, 3139:64386 |
+| Logs button: on an expense, in the group settings | 3139:64480, 3140:64682 |
+| Logs: of an expense, of a group | 3140:64735, 3140:64898 |
 | Delete expense dialog | 3119:61583 |
 | Save changes dialog | 3119:61746 |
 | Split window, top section: unchanged, changed (newest, replaces the top of the frames below) | 3127:62438, 3127:62292 |
@@ -32,14 +34,14 @@ They live in `src/styles/tokens.css`, named after what they are used for. Use th
 
 | Code | Main use |
 | --- | --- |
-| `#F7F9FD` | Expense cards, rows, expense breakdown |
+| `#F7F9FD` | Expense cards, rows |
 | `#DFE6EF` | Outlines and dividers |
 | `#C7CDD6` | Empty amounts in the split sheet, connecting lines (inside the SVG) |
 | `#949AA3` | Icons, secondary text |
-| `#70767F` | Labels |
+| `#70767F` | Labels, discard button in dialogs |
 | `#F2FBF9` | Filled-in split row |
 | `#6DD4BF` | Main buttons, ticks |
-| `#2FA08A` | "Gets back" amounts |
+| `#2FA08A` | "Gets back" amounts, amount and number of people on the expense page |
 | `#FDC8C5` | Outline of the delete button |
 | `#F26C69` | Delete buttons, error messages, "over" amounts |
 | `#C91514` | "Owes" amounts |
@@ -53,7 +55,7 @@ They live in `src/styles/tokens.css`, named after what they are used for. Use th
 
 **Inter 3.19**, weights 400, 500, 600 and 700, from the package `@fontsource/inter` 4.5.15. Newer releases of Inter have letters about 1% different in width, so lines no longer match Figma. The font is served with the app, not from Google.
 
-Line heights are written in whole pixels, as Figma shows them: 10/12, 12/15, 14/17, 16/19, 18/22, 24/29, 32/39. Dialog text is 14/24.
+Line heights are written in whole pixels, as Figma shows them: 10/12, 12/15, 14/17, 16/19, 18/22, 24/29, 28/34, 32/39. Dialog text is 14/24.
 
 ## Icons
 
@@ -61,7 +63,7 @@ SVG files exported from Figma, in `src/assets/icons/`. All except the two `link-
 
 ## Sizes
 
-Figma frames are 390px wide. Screen edge 16px; buttons and fields 40px high; corners 12px (fields and cards), 32px (header), 40px (dialogs and sheet), 100px (pills).
+Figma frames are 390px wide. Screen edge 16px; buttons and fields 40px high, the amount field 60px; corners 12px (fields and cards), 32px (header), 40px (dialogs and sheet), 100px (pills).
 
 **Top of every page**: Figma has a fixed 68px. The app uses 16px in a browser and 40px full screen, when opened from the home screen (`--top` in `tokens.css`; owner's decision). On phones where the status bar lies over the app, the space grows to the status bar plus 12px, so nothing sits behind the clock. The home page has 32px above the "Split." title in a browser, and the same space as other pages in full screen (owner's decision).
 
@@ -82,7 +84,10 @@ Speeds and curves are the `--slide` and `--ease-…` variables in `tokens.css`.
 
 ## Where the app differs from Figma on purpose
 
-- The empty new expense shows a grey "0,00" as the amount. Figma shows "39.90", which is taken as sample text.
+- Amounts have a comma ("39,90"). The expense page in Figma has a point.
+- The texts in the discard dialogs were written for the app. Figma has a first draft for expenses, and no version for groups.
+- The texts in the logs were written for the app. Figma has sample text.
+- On narrow phones the time takes the room it needs and the name of the payer gets shorter, instead of two equal halves.
 - Creating a group starts with the title "New group" and no buttons, like a new expense. Figma only shows it filled in, with Discard and Save.
 - The changelog shows the newest version first. Figma shows the oldest first. (Owner's decision.)
 - The version line on the first page is small, so the area that reacts to a tap is larger than the text.
@@ -91,5 +96,5 @@ Speeds and curves are the `--slide` and `--ease-…` variables in `tokens.css`.
 - The total on the group page is labelled "Group total", not "Group total spending", so the amount fits beside it. (Owner's decision.)
 - With several currencies, the total on the group page grows to one line per currency.
 - Long names are cut with "…". Amounts are never cut.
-- States that Figma does not show were added in the same style: empty lists, field errors, "all settled", "no expense", the grey "*A group needs at least two people", the switched-off Save button in the split sheet, and the "Select all" tick when only some people are chosen.
+- States that Figma does not show were added in the same style: empty lists, field errors, "all settled", "no expense", empty logs, "*Older changes were not recorded", the grey "*A group needs at least two people", the switched-off Save button in the split sheet, and the "Select all" tick when only some people are chosen.
 - A few text-sized boxes differ by less than 1px, because browsers and Figma round text widths differently.

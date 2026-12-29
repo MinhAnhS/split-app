@@ -34,5 +34,39 @@ service cloud.firestore {
         && next().createdAt == resource.data.createdAt
         && next().expenses.diff(resource.data.expenses).affectedKeys().size() <= 1;
     }
+
+    // What changed in a group and its expenses. Entries can be added, never changed or removed.
+    match /logs/{id} {
+      function next() {
+        return request.resource.data;
+      }
+
+      function groupPath() {
+        return /databases/$(database)/documents/groups/$(id);
+      }
+
+      // Each entry belongs to one save of the group: it is saved in the same step and has its number.
+      function key() {
+        return string(getAfter(groupPath()).data.revision);
+      }
+
+      function isNewEntry() {
+        return next().keys().hasOnly(['entries'])
+          && next().entries[key()].keys().hasOnly(['at', 'text'])
+          && next().entries[key()].at == request.time
+          && next().entries[key()].text is string && next().entries[key()].text.size() <= 50000;
+      }
+
+      allow get: if true;
+
+      allow create: if isNewEntry() && next().entries.size() == 1;
+
+      allow update: if isNewEntry()
+        && next().entries.diff(resource.data.entries).affectedKeys().hasOnly([key()])
+        && !(key() in resource.data.entries);
+
+      // Only together with the group.
+      allow delete: if !existsAfter(groupPath());
+    }
   }
 }

@@ -1,8 +1,9 @@
 import { Timestamp } from 'firebase/firestore';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { findChange, logText, type LogEntry } from '../lib/logs';
 import { computeShares } from '../lib/split';
 import type { Expense, Group, Split } from '../lib/types';
-import { changedExpenses, fromDocument, reasonFor } from './firebase';
+import { changedExpenses, fromDocument, logsFromDocument, reasonFor } from './firebase';
 import { putExpense, putGroup, type GroupRecord } from './records';
 import { createSharedStore, type Remote } from './sharedStore';
 import { failReason, StoreError } from './store';
@@ -12,6 +13,7 @@ import { failReason, StoreError } from './store';
  * saved in between. Two stores on one cloud stand for two phones.
  */
 let cloud: Map<string, GroupRecord>;
+let logs: Map<string, LogEntry[]>;
 let phones: { report: () => void; lose: () => void }[];
 let online: boolean;
 /** While true, phones do not hear about changes yet. */
@@ -36,9 +38,16 @@ const remote: Remote = {
       if (cloud.get(id) !== before) continue;
       if (after) cloud.set(id, structuredClone(after));
       else cloud.delete(id);
+      const changed = after && findChange(before, after);
+      if (!after) logs.delete(id);
+      else if (changed) logs.set(id, [{ id: after.revision, at: '', ...changed }, ...(logs.get(id) ?? [])]);
       report();
       return after;
     }
+  },
+  watchLogs(id, onLogs) {
+    onLogs(online ? (logs.get(id) ?? []) : null);
+    return () => {};
   },
 };
 
@@ -72,6 +81,7 @@ const failure = (work: Promise<unknown>) => work.then(() => 'saved', failReason)
 
 beforeEach(() => {
   cloud = new Map();
+  logs = new Map();
   phones = [];
   online = true;
   silent = false;
@@ -150,6 +160,46 @@ describe('two phones', () => {
     await b.saveExpense(expense());
     expect(await failure(a.saveGroup(without('bo')))).toBe('person_in_use');
     expect(await failure(a.saveGroup(without('cy')))).toBe('saved');
+  });
+});
+
+describe('logs', () => {
+  const texts = (store = phone()) => {
+    let found: LogEntry[] | null = [];
+    store.watchLogs('trip', (entries) => (found = entries))();
+    return found && found.map((entry) => logText(entry, true).replace(/\u00a0/g, ' '));
+  };
+
+  it('list what everyone saved, newest first, and go with the group', async () => {
+    const [a, b] = [phone(), phone()];
+    await a.saveGroup(group());
+    await b.saveExpense(expense());
+    silent = true;
+    await a.saveExpense(expense({ title: 'Brunch', version: 1 }));
+    // Refused saves are not listed. Afterwards the text compares with what was really stored.
+    expect(await failure(b.saveExpense(expense({ title: 'Dinner', version: 1 })))).toBe('conflict');
+    await b.saveExpense(expense({ title: 'Dinner', version: 2 }));
+    await b.deleteExpense('e1');
+    expect(texts()).toEqual([
+      'Expense “Dinner” deleted. ann had paid 10,01 €, split equally between ann and bo.',
+      'Expense “Dinner” updated. Name changed from “Brunch” to “Dinner”.',
+      'Expense “Brunch” updated. Name changed from “Lunch” to “Brunch”.',
+      'Expense “Lunch” created. ann paid 10,01 €, split equally between ann and bo.',
+      'Group “Trip” created with ann, bo and cy.',
+    ]);
+    await a.deleteGroup('trip');
+    expect(texts()).toEqual([]);
+    online = false;
+    expect(texts()).toBeNull();
+  });
+
+  it('are sorted by number and leave out wrong entries', () => {
+    const text = (name: string) => JSON.stringify({ after: { name, people: group().people } });
+    const at = Timestamp.fromMillis(1000);
+    const read = logsFromDocument({ entries: { 9: { at, text: text('B') }, 10: { at, text: text('C') }, 2: { at, text: text('A') }, 3: null, 4: { at, text: '{' } } });
+    expect(read.map((entry) => [entry.id, entry.after!.name])).toEqual([[10, 'C'], [9, 'B'], [2, 'A']]);
+    expect(read[0]!.at).toBe('1970-01-01T00:00:01.000Z');
+    expect(logsFromDocument(undefined)).toEqual([]);
   });
 });
 

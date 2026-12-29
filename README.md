@@ -1,6 +1,6 @@
 # Split.
 
-A small web app for sharing expenses with friends. Create a group, add what everyone paid, choose how each expense is split, and see who owes whom with as few payments as possible.
+A small web app for sharing expenses with friends. Create a group, add what everyone paid, choose how each expense is split, and see who owes whom with as few payments as possible. Logs show what was changed, and when.
 
 There is no login. It is made for phones first, and also works on tablets.
 

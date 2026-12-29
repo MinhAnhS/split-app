@@ -1,3 +1,4 @@
+import type { LogEntry } from '../lib/logs';
 import type { Expense, Group } from '../lib/types';
 
 export interface Data {
@@ -31,6 +32,11 @@ export interface Store {
   /** Creates (version 0) or replaces, and marks the group as updated. */
   saveExpense(expense: Expense): Promise<void>;
   deleteExpense(id: string): Promise<void>;
+  /**
+   * Calls `onLogs` with the logs of a group, newest first, now and after each change. With null if
+   * they cannot be loaded without a connection; it keeps trying. Returns a function that stops it.
+   */
+  watchLogs(groupId: string, onLogs: (logs: LogEntry[] | null) => void): () => void;
 }
 
 export type FailReason =

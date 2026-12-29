@@ -49,6 +49,19 @@ export const RELEASES: Release[] = [
       'See the version on the first page, and tap it to read what changed.',
     ],
   },
+  {
+    version: '1.3',
+    date: '2026-12-29',
+    summary: 'See what changed, and a clearer expense page.',
+    changes: [
+      'From now on, logs show every change to a group or an expense, with the old and the new value.',
+      'Find them at the end of an expense and in the group settings.',
+      'The amount is bigger and easier to read.',
+      'Who shares an expense, and what each person owes, are now together in one place.',
+      'Small icons show what each field is for.',
+      'Going back from an unfinished expense or group asks first, so you don’t lose what you filled in by accident.',
+    ],
+  },
 ];
 
 export const CURRENT = RELEASES.at(-1)!;

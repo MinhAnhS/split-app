@@ -36,7 +36,7 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
   const [adding, setAdding] = useState<string | null>(null);
   /** The person whose name is being typed right now. */
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [asking, setAsking] = useState<'leave' | 'delete' | 'conflict' | null>(null);
+  const [asking, setAsking] = useState<'leave' | 'logs' | 'delete' | 'conflict' | null>(null);
   const [failed, setFailed] = useState('');
   const [busy, setBusy] = useState(false);
   const addInput = useRef<HTMLInputElement>(null);
@@ -71,7 +71,7 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
   if (group && group.version !== base?.version && !dirty && !busy) reset();
 
   /** `basedOn` is the version these changes replace. */
-  async function save(basedOn = base?.version ?? 0) {
+  async function save(basedOn = base?.version ?? 0, then = () => goBack(parent)) {
     if (busy) return;
     setAsking(null);
     setFailed('');
@@ -96,7 +96,7 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
       else setFailed(FAIL_TEXT[reason]);
       return;
     }
-    if (group) goBack(parent);
+    if (group) then();
     else navigate(`/g/${next.id}`, { replace: true });
   }
 
@@ -114,10 +114,12 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
     }
   }
 
-  // While something is missing or wrong there is nothing to save, so going back leaves without asking.
-  const askFirst = dirty && canSave;
-  const leave = () => (busy ? undefined : askFirst ? setAsking('leave') : goBack(parent));
-  useLeaveGuard(askFirst || busy, () => {
+  const leave = () => (busy ? undefined : dirty ? setAsking('leave') : goBack(parent));
+  const openLogs = () => navigate(`${parent}/logs`);
+  /** Where the question about unsaved changes leads to. */
+  const goOn = asking === 'logs' ? openLogs : () => goBack(parent);
+  const leaving = asking === 'leave' || asking === 'logs';
+  useLeaveGuard(dirty || busy, () => {
     if (!busy) setAsking('leave');
   });
 
@@ -224,20 +226,45 @@ function GroupForm({ group, expenses }: { group?: Group; expenses: Expense[] }) 
           </p>
         )}
         {group && (
-          <button type="button" className="pill pill--danger group-form__delete" onClick={() => setAsking('delete')}>
-            Delete group
-          </button>
+          <div className="group-form__end">
+            <button
+              type="button"
+              className="pill pill--outline"
+              disabled={busy}
+              onClick={() => (dirty ? setAsking('logs') : openLogs())}
+            >
+              <Icon name="logs-24" />
+              Group logs
+            </button>
+            <button type="button" className="pill pill--danger" onClick={() => setAsking('delete')}>
+              Delete group
+            </button>
+          </div>
         )}
       </main>
 
-      {asking === 'leave' && (
+      {leaving && !canSave && (
+        <ConfirmDialog
+          title={group ? 'Discard changes?' : 'Discard group?'}
+          tone="neutral"
+          confirmLabel={group ? 'Discard changes' : 'Discard group'}
+          cancelLabel="Go back"
+          onConfirm={goOn}
+          onCancel={() => setAsking(null)}
+        >
+          {group
+            ? 'Some details are missing or need fixing, so your changes can’t be saved. If you leave now, they will be lost.'
+            : 'This group is not complete yet, so it can’t be saved. If you leave now, what you filled in will be lost.'}
+        </ConfirmDialog>
+      )}
+      {leaving && canSave && (
         <ConfirmDialog
           title={group ? 'Save changes?' : 'Save group?'}
           tone="primary"
           confirmLabel={group ? 'Save changes' : 'Save new group'}
           cancelLabel={group ? 'Discard changes' : 'Discard group'}
-          onConfirm={() => save()}
-          onCancel={() => goBack(parent)}
+          onConfirm={() => save(undefined, goOn)}
+          onCancel={goOn}
           onDismiss={() => setAsking(null)}
         >
           {group ? 'You have made changes to this group. Save it?' : 'Do you want to save this new group?'}

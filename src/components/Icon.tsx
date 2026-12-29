@@ -6,7 +6,7 @@ const files = import.meta.glob<string>('../assets/icons/*.svg', {
 });
 
 export type IconName =
-  | 'calendar-16'
+  | 'calendar-14'
   | 'check-12'
   | 'chevron-16'
   | 'chevron-20'
@@ -14,13 +14,17 @@ export type IconName =
   | 'edit-20'
   | 'link-end'
   | 'link-middle'
-  | 'people-16'
+  | 'logs-24'
+  | 'money-14'
+  | 'people-14'
   | 'plus-20'
   | 'plus-24'
+  | 'receipt-14'
   | 'receipt-24'
   | 'settings-24'
   | 'trash-20'
-  | 'trash-24';
+  | 'trash-24'
+  | 'user-14';
 
 /** The Figma chevron points left; `turn` rotates it. */
 export function Icon({ name, turn }: { name: IconName; turn?: 'right' | 'down' }) {

@@ -10,6 +10,7 @@ import {
   Timestamp,
   type DocumentData,
 } from 'firebase/firestore';
+import { findChange, readEntry, type LogEntry } from '../lib/logs';
 import { isExpenseOf, isPeople, type GroupRecord } from './records';
 import type { Remote } from './sharedStore';
 import { StoreError, type FailReason } from './store';
@@ -18,6 +19,9 @@ import { StoreError, type FailReason } from './store';
  * How a group is stored: one document per group in the collection "groups", with its expenses
  * inside. Opening the app then costs one read per group, however many expenses there are.
  * Each expense is stored as text (JSON), because Firestore would otherwise index every number in it.
+ *
+ * The logs of a group are a second document with the same id, in the collection "logs". It is only
+ * read when someone opens them. Each entry has the group's `revision` as its key.
  */
 const TIMEOUT = 15_000;
 const TRY_AGAIN = 10_000;
@@ -47,6 +51,14 @@ export function fromDocument(id: string, data: DocumentData): GroupRecord | null
   return { group, expenses, revision: Number(data.revision) || 1 };
 }
 
+/** The entries of a logs document, newest first. */
+export function logsFromDocument(data: DocumentData | undefined): LogEntry[] {
+  const entries = Object.entries((data?.entries ?? {}) as Record<string, { at?: unknown; text?: unknown } | null>);
+  return entries
+    .flatMap(([key, entry]) => readEntry(Number(key), time(entry?.at), entry?.text) ?? [])
+    .sort((a, b) => b.id - a.id);
+}
+
 /** The expenses that differ between two versions: id to new text, or null if deleted. */
 export function changedExpenses(before: GroupRecord, after: GroupRecord): Record<string, string | null> {
   const old = new Map(before.expenses.map((e) => [e.id, e]));
@@ -68,6 +80,7 @@ export function reasonFor(error: unknown): FailReason {
 export function connectFirebase(config: { apiKey: string; projectId: string }): Remote {
   const db = getFirestore(initializeApp(config));
   const groups = collection(db, 'groups');
+  const logs = collection(db, 'logs');
 
   return {
     watch(onRecords, onLost) {
@@ -93,14 +106,16 @@ export function connectFirebase(config: { apiKey: string; projectId: string }): 
     async change(groupId, change) {
       if (!navigator.onLine) throw new StoreError('offline');
       const ref = doc(groups, groupId);
+      const logsRef = doc(logs, groupId);
 
       const work = runTransaction(db, async (transaction) => {
         if (!change) {
           transaction.delete(ref);
+          transaction.delete(logsRef);
           return null;
         }
-        const found = await transaction.get(ref);
-        const before = found.exists() ? (fromDocument(groupId, found.data()) ?? undefined) : undefined;
+        const stored = await transaction.get(ref);
+        const before = stored.exists() ? (fromDocument(groupId, stored.data()) ?? undefined) : undefined;
         const after = change(before);
         const { name, people, version } = after.group;
         const fields = { name, people, version, revision: after.revision, updatedAt: serverTimestamp() };
@@ -111,6 +126,11 @@ export function connectFirebase(config: { apiKey: string; projectId: string }): 
             ([id, text]) => [`expenses.${id}`, text ?? deleteField()] as const,
           );
           transaction.update(ref, { ...fields, ...Object.fromEntries(expenses) });
+        }
+        const changed = findChange(before, after);
+        if (changed) {
+          const entry = { at: serverTimestamp(), text: JSON.stringify(changed) };
+          transaction.set(logsRef, { entries: { [after.revision]: entry } }, { merge: true });
         }
         return after;
       });
@@ -127,6 +147,28 @@ export function connectFirebase(config: { apiKey: string; projectId: string }): 
       } finally {
         clearTimeout(timer);
       }
+    },
+
+    watchLogs(groupId, onLogs) {
+      let stop = () => {};
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const listen = () => {
+        stop = onSnapshot(
+          doc(logs, groupId),
+          { includeMetadataChanges: true },
+          (snapshot) => onLogs(snapshot.metadata.fromCache ? null : logsFromDocument(snapshot.data())),
+          (error) => {
+            console.warn(`Database: ${error.code}: ${error.message}`);
+            onLogs(null);
+            timer = setTimeout(listen, TRY_AGAIN);
+          },
+        );
+      };
+      listen();
+      return () => {
+        stop();
+        clearTimeout(timer);
+      };
     },
   };
 }

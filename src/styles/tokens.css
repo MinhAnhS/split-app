@@ -3,7 +3,7 @@
  * A colour is named after what it is used for, not after its name in Figma.
  */
 :root {
-  --surface: #f7f9fd; /* cards, rows and the expense breakdown */
+  --surface: #f7f9fd; /* cards and rows */
   --line: #dfe6ef; /* outlines and dividers */
 
   --text: #333333;
@@ -17,7 +17,9 @@
   --danger: #f26c69; /* delete buttons, error messages */
   --danger-line: #fdc8c5; /* outline of the delete button */
 
-  --gets-back: #2fa08a;
+  --neutral: #70767f; /* discard button in dialogs */
+
+  --gets-back: #2fa08a; /* also the amount and the number of people on an expense */
   --owes: #c91514;
 
   --off: #f9f9f9; /* switched-off Save button */

@@ -1,4 +1,5 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import type { LogEntry } from '../lib/logs';
 import { FIREBASE } from './config';
 import { createLocalStore } from './localStore';
 import { createSharedStore, type Remote } from './sharedStore';
@@ -26,6 +27,26 @@ function firebase(): Remote {
       void start();
     },
     change: async (groupId, change) => (await load()).change(groupId, change),
+    watchLogs(groupId, onLogs) {
+      let stop: (() => void) | undefined;
+      let stopped = false;
+      const start = () =>
+        load().then(
+          (remote) => {
+            if (!stopped) stop = remote.watchLogs(groupId, onLogs);
+          },
+          () => {
+            if (stopped) return;
+            onLogs(null);
+            setTimeout(start, 10_000);
+          },
+        );
+      void start();
+      return () => {
+        stopped = true;
+        stop?.();
+      };
+    },
   };
 }
 
@@ -50,4 +71,12 @@ export function useGroup(id: string) {
     own.sort((a, b) => (a.date === b.date ? (a.updatedAt < b.updatedAt ? 1 : -1) : a.date < b.date ? 1 : -1));
     return { group, expenses: own };
   }, [groups, expenses, id]);
+}
+
+/** The logs of a group, newest first. Undefined while loading, null without a connection. */
+export function useLogs(groupId: string) {
+  const [logs, setLogs] = useState<LogEntry[] | null>();
+  // What was loaded once stays on screen when the connection is lost.
+  useEffect(() => store.watchLogs(groupId, (next) => setLogs((shown) => next ?? shown ?? null)), [groupId]);
+  return logs;
 }
